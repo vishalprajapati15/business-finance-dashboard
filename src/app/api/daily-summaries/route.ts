@@ -9,7 +9,7 @@ const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function csvCell(value: string | number): string {
   let str = String(value);
-  // Prevent CSV formula injection in spreadsheet apps
+
   if (/^[=+\-@\t\r]/.test(str)) {
     str = `'${str}`;
   }
@@ -113,7 +113,6 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Reduced from 3 DB calls (find, countDocuments, aggregate) to 1 using $facet.
     const [facet] = await DailyShopSummary.aggregate([
       { $match: filter },
       {

@@ -5,31 +5,25 @@ export type DailySummarySource = "cron" | "manual";
 export interface IDailyShopSummary extends Document {
   _id: mongoose.Types.ObjectId;
   shopId: mongoose.Types.ObjectId;
-  /** Calendar date in IST (Asia/Kolkata) formatted as "YYYY-MM-DD". */
   dateKey: string;
-  /** UTC start/end timestamps corresponding to [00:00, 24:00) IST for dateKey. */
   periodStart: Date;
   periodEnd: Date;
 
-  // Collection totals (integer paise; entry revenue + transaction charges)
-  totalAmount: number; // totalCash + totalUpi
+  totalAmount: number; 
   totalCash: number;
   totalUpi: number;
 
-  // Net totals after expenses (integer paise)
-  netAmount: number; // netCash + netUpi
-  netCash: number; // totalCash - cashExpense
-  netUpi: number; // totalUpi - upiExpense
+  netAmount: number; 
+  netCash: number; 
+  netUpi: number; 
 
-  // Expense totals (integer paise)
-  totalExpense: number; // cashExpense + upiExpense
+  totalExpense: number;
   cashExpense: number;
   upiExpense: number;
 
-  // Transaction totals (integer paise)
   totalCashToUpiAmount: number;
   totalPaybingoAmount: number;
-  totalTransactionCharge: number; // totalTransactionChargeCash + totalTransactionChargeUpi
+  totalTransactionCharge: number; 
   totalTransactionChargeCash: number;
   totalTransactionChargeUpi: number;
 
@@ -50,22 +44,18 @@ const DailyShopSummarySchema = new Schema<IDailyShopSummary>(
     periodStart: { type: Date, required: true },
     periodEnd: { type: Date, required: true },
 
-    // Collection totals (integer paise)
     totalAmount: { type: Number, required: true, default: 0, min: 0 },
     totalCash: { type: Number, required: true, default: 0, min: 0 },
     totalUpi: { type: Number, required: true, default: 0, min: 0 },
 
-    // Net totals (integer paise; can be negative if expenses exceed collections)
     netAmount: { type: Number, required: true, default: 0 },
     netCash: { type: Number, required: true, default: 0 },
     netUpi: { type: Number, required: true, default: 0 },
 
-    // Expense totals (integer paise)
     totalExpense: { type: Number, required: true, default: 0, min: 0 },
     cashExpense: { type: Number, required: true, default: 0, min: 0 },
     upiExpense: { type: Number, required: true, default: 0, min: 0 },
 
-    // Transaction totals (integer paise)
     totalCashToUpiAmount: { type: Number, required: true, default: 0, min: 0 },
     totalPaybingoAmount: { type: Number, required: true, default: 0, min: 0 },
     totalTransactionCharge: { type: Number, required: true, default: 0, min: 0 },
@@ -78,7 +68,6 @@ const DailyShopSummarySchema = new Schema<IDailyShopSummary>(
   { timestamps: true }
 );
 
-// Prevent duplicate daily snapshots per shop and speed up owner history queries
 DailyShopSummarySchema.index({ shopId: 1, dateKey: 1 }, { unique: true });
 DailyShopSummarySchema.index({ shopId: 1, dateKey: -1 });
 

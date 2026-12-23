@@ -11,12 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Loads + validates the session for an API route. Throws ApiError(401) if
- * there is no valid session, or ApiError(403) if the session's role is not
- * in `allowedRoles` (when provided). Every protected route must call this -
- * never rely on the client having hidden a button or link.
- */
+
 export async function requireSession(allowedRoles?: UserRole[]): Promise<SessionPayload> {
   const session = await getSession();
   if (!session) {
@@ -28,7 +23,6 @@ export async function requireSession(allowedRoles?: UserRole[]): Promise<Session
   return session;
 }
 
-/** Ensures a resource's shopId matches the session's shopId. Prevents cross-shop access via ID manipulation. */
 export function assertSameShop(session: SessionPayload, resourceShopId: string) {
   if (session.shopId !== resourceShopId.toString()) {
     throw new ApiError("Resource not found.", 404);

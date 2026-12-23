@@ -25,7 +25,7 @@ const splineSansMono = Spline_Sans_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Seva Kendra Hub — Financial & Service Management",
+  title: "Cafe — Financial & Service Management",
   description:
     "Financial management dashboard for a cyber cafe / Digital Seva Kendra",
 };
