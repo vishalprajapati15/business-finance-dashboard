@@ -33,9 +33,11 @@ async function handleCron(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  const dateParam = req.nextUrl.searchParams.get("date");
-  const dateKey = dateParam && dateParam.trim() ? dateParam.trim() : getTodayDateStrIST();
-  const source = dateParam ? "manual" : "cron";
+const dateParam = req.nextUrl.searchParams.get("date")?.trim();
+
+const dateKey = dateParam || getTodayDateStrIST();
+
+const source = dateParam ? "manual" : "cron";
 
   try {
     assertValidDateKey(dateKey);

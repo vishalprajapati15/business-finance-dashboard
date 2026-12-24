@@ -20,10 +20,6 @@ export function formatDateTimeIST(date: Date | string): string {
   return `${formatDateIST(date)}, ${formatTimeIST(date)}`;
 }
 
-/**
- * Returns the [start, end) UTC Date range corresponding to "today" in IST,
- * for use in Mongo queries against UTC-stored createdAt fields.
- */
 export function getTodayRangeIST(): { start: Date; end: Date } {
   const nowIST = toZonedTime(new Date(), IST_TIMEZONE);
   const y = nowIST.getFullYear();
@@ -69,6 +65,7 @@ export function getYesterdayRangeIST(): { start: Date; end: Date } {
     end: fromZonedTime(endLocal, IST_TIMEZONE),
   };
 }
+
 
 /** Returns the [start, end) UTC range for the trailing 7 days (including today) in IST. */
 export function getLast7DaysRangeIST(): { start: Date; end: Date } {
