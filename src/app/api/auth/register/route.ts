@@ -13,13 +13,13 @@ export async function POST(req: NextRequest) {
     await dbConnect();
 
     // Only allow owner self-registration if no owner exists yet.
-    const existingOwner = await User.findOne({ role: "owner" }).lean();
-    if (existingOwner) {
-      throw new ApiError(
-        "अरे ओ बाबू राव के बच्चे Owner पहले से मौजूद है रे बाबा!दूसरा Owner बनना है क्या? तो 200 की पत्ती इधर सरका फिर देखते हैं क्या जुगाड़ बैठता है फिलहाल रजिस्ट्रेशन बंद है, समझा क्या शेट्टी",
-        403
-      );
-    }
+    // const existingOwner = await User.findOne({ role: "owner" }).lean();
+    // if (existingOwner) {
+    //   throw new ApiError(
+    //     "अरे ओ बाबू राव के बच्चे Owner पहले से मौजूद है रे बाबा!दूसरा Owner बनना है क्या? तो 200 की पत्ती इधर सरका फिर देखते हैं क्या जुगाड़ बैठता है फिलहाल रजिस्ट्रेशन बंद है, समझा क्या शेट्टी",
+    //     403
+    //   );
+    // }
 
     const body = await req.json();
     const parsed = registerOwnerSchema.safeParse(body);

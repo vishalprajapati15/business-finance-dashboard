@@ -26,7 +26,8 @@ function matchesRolePrefix(pathname: string, prefix: string): boolean {
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isAuthPage = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password";
+
   const isProtected =
     matchesRolePrefix(pathname, "/owner") ||
     matchesRolePrefix(pathname, "/partner") ||
@@ -87,5 +88,6 @@ export const config = {
     "/worker/:path*",
     "/login",
     "/register",
+    "/forgot-password",
   ],
 };

@@ -13,6 +13,8 @@ export interface IUser extends Document {
   role: UserRole;
   shopId: mongoose.Types.ObjectId;
   isActive: boolean;
+  resetOtp?: number;
+  resetOtpExpiresAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -39,6 +41,8 @@ const UserSchema = new Schema<IUser>(
     },
     shopId: { type: Schema.Types.ObjectId, ref: "Shop", required: true, index: true },
     isActive: { type: Boolean, default: true },
+    resetOtp: { type: Number, default: 0, select: false },
+    resetOtpExpiresAt: { type: Date, default: null, select: false },
   },
   { timestamps: true }
 );

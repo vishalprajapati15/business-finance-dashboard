@@ -100,17 +100,12 @@ export function LoginForm() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="password">Password</Label>
-              <button
-                type="button"
-                onClick={() =>
-                  toast.info(
-                    "If your role is Partner or Worker, please contact your shop owner to reset your password. Otherwise contact: 9220985443"
-                  )
-                }
+              <Link
+                href="/forgot-password"
                 className="font-label text-xs text-secondary hover:underline"
               >
                 Forgot password?
-              </button>
+              </Link>
             </div>
             <div className="relative">
               <FiLock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-text" />

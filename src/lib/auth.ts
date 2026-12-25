@@ -88,11 +88,6 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
   return verifySessionToken(token);
 });
 
-/**
- * Server-component guard for role-specific layouts and pages.
- * Unauthenticated users go to /login; users with a different role are
- * redirected to their own dashboard so no role can ever access another's pages.
- */
 export async function requirePageRole(allowedRole: UserRole): Promise<SessionPayload> {
   const session = await getSession();
   if (!session) redirect("/login");
@@ -108,3 +103,39 @@ export const sessionCookieOptions = {
   sameSite: "lax" as const,
   path: "/",
 };
+
+export const RESET_TOKEN_COOKIE_NAME = "owner_reset_token";
+const RESET_TOKEN_MAX_AGE_SECONDS = 60 * 10; // 10 minutes to finish resetting
+
+export async function hashPasswordWithSalt(
+  plain: string,
+  rounds = 10
+): Promise<string> {
+  const salt = await bcrypt.genSalt(rounds);
+  return bcrypt.hash(plain, salt);
+}
+
+export async function signPasswordResetToken(userId: string): Promise<string> {
+  return new SignJWT({ userId, purpose: "owner_password_reset" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(`${RESET_TOKEN_MAX_AGE_SECONDS}s`)
+    .sign(getJwtSecretKey());
+}
+
+export async function verifyPasswordResetToken(
+  token: string
+): Promise<{ userId: string } | null> {
+  try {
+    const { payload } = await jwtVerify(token, getJwtSecretKey());
+    if (
+      payload.purpose === "owner_password_reset" &&
+      typeof payload.userId === "string"
+    ) {
+      return { userId: payload.userId };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
