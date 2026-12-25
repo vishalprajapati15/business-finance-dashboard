@@ -7,9 +7,11 @@ import DailyShopSummary, {
   type DailySummarySource,
   type IDailyShopSummary,
 } from "@/models/daily-shop-summary";
+import CronJobRun from "@/models/cron-job-run";
 import { getCustomRangeIST, getTodayDateStrIST } from "@/lib/date-utils";
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const JOB_NAME = "daily-shop-summary";
 
 export function assertValidDateKey(dateKey: string): void {
   if (!DATE_KEY_RE.test(dateKey)) {
@@ -17,20 +19,11 @@ export function assertValidDateKey(dateKey: string): void {
   }
 }
 
-/**
- * Computes and upserts the daily financial summary for a single shop on a given
- * IST calendar day. Calculation matches src/app/api/dashboard/owner/route.ts:
- * - totalCash = Entry cash + Transaction cash charges
- * - totalUpi  = Entry UPI  + Transaction UPI charges
- * - totalAmount = totalCash + totalUpi
- * - netCash = totalCash - cashExpense
- * - netUpi  = totalUpi  - upiExpense
- * - netAmount = netCash + netUpi
- */
 export async function generateDailyShopSummary(
   shopId: mongoose.Types.ObjectId | string,
   dateKey: string = getTodayDateStrIST(),
-  source: DailySummarySource = "cron"
+  source: DailySummarySource = "cron",
+  session?: mongoose.ClientSession
 ): Promise<IDailyShopSummary> {
   assertValidDateKey(dateKey);
 
@@ -38,77 +31,87 @@ export async function generateDailyShopSummary(
     typeof shopId === "string" ? new mongoose.Types.ObjectId(shopId) : shopId;
   const { start: periodStart, end: periodEnd } = getCustomRangeIST(dateKey, dateKey);
   const dateFilter = { $gte: periodStart, $lt: periodEnd };
+  const aggOptions = session ? { session } : undefined;
 
   const [entryAgg, expenseAgg, txnAgg] = await Promise.all([
     Entry.aggregate<{
       totalCollection: number;
       cashCollection: number;
       upiCollection: number;
-    }>([
-      { $match: { shopId: objectShopId, createdAt: dateFilter } },
-      {
-        $group: {
-          _id: null,
-          totalCollection: { $sum: "$amount" },
-          cashCollection: {
-            $sum: { $cond: [{ $eq: ["$paymentMethod", "cash"] }, "$amount", 0] },
-          },
-          upiCollection: {
-            $sum: { $cond: [{ $eq: ["$paymentMethod", "upi"] }, "$amount", 0] },
+    }>(
+      [
+        { $match: { shopId: objectShopId, createdAt: dateFilter } },
+        {
+          $group: {
+            _id: null,
+            totalCollection: { $sum: "$amount" },
+            cashCollection: {
+              $sum: { $cond: [{ $eq: ["$paymentMethod", "cash"] }, "$amount", 0] },
+            },
+            upiCollection: {
+              $sum: { $cond: [{ $eq: ["$paymentMethod", "upi"] }, "$amount", 0] },
+            },
           },
         },
-      },
-    ]),
+      ],
+      aggOptions
+    ),
     Expense.aggregate<{
       totalExpenses: number;
       cashExpenses: number;
       upiExpenses: number;
-    }>([
-      { $match: { shopId: objectShopId, createdAt: dateFilter } },
-      {
-        $group: {
-          _id: null,
-          totalExpenses: { $sum: "$amount" },
-          cashExpenses: {
-            $sum: { $cond: [{ $eq: ["$paymentMethod", "cash"] }, "$amount", 0] },
-          },
-          upiExpenses: {
-            $sum: { $cond: [{ $eq: ["$paymentMethod", "upi"] }, "$amount", 0] },
+    }>(
+      [
+        { $match: { shopId: objectShopId, createdAt: dateFilter } },
+        {
+          $group: {
+            _id: null,
+            totalExpenses: { $sum: "$amount" },
+            cashExpenses: {
+              $sum: { $cond: [{ $eq: ["$paymentMethod", "cash"] }, "$amount", 0] },
+            },
+            upiExpenses: {
+              $sum: { $cond: [{ $eq: ["$paymentMethod", "upi"] }, "$amount", 0] },
+            },
           },
         },
-      },
-    ]),
+      ],
+      aggOptions
+    ),
     Transaction.aggregate<{
       cashToUpiAmount: number;
       paybingoAmount: number;
       totalCharge: number;
       cashCharge: number;
       upiCharge: number;
-    }>([
-      { $match: { shopId: objectShopId, createdAt: dateFilter } },
-      {
-        $group: {
-          _id: null,
-          cashToUpiAmount: {
-            $sum: {
-              $cond: [{ $eq: ["$transactionType", "cash_to_upi"] }, "$amount", 0],
+    }>(
+      [
+        { $match: { shopId: objectShopId, createdAt: dateFilter } },
+        {
+          $group: {
+            _id: null,
+            cashToUpiAmount: {
+              $sum: {
+                $cond: [{ $eq: ["$transactionType", "cash_to_upi"] }, "$amount", 0],
+              },
             },
-          },
-          paybingoAmount: {
-            $sum: {
-              $cond: [{ $eq: ["$transactionType", "paybingo"] }, "$amount", 0],
+            paybingoAmount: {
+              $sum: {
+                $cond: [{ $eq: ["$transactionType", "paybingo"] }, "$amount", 0],
+              },
             },
-          },
-          totalCharge: { $sum: "$charge" },
-          cashCharge: {
-            $sum: { $cond: [{ $eq: ["$chargeMethod", "cash"] }, "$charge", 0] },
-          },
-          upiCharge: {
-            $sum: { $cond: [{ $eq: ["$chargeMethod", "upi"] }, "$charge", 0] },
+            totalCharge: { $sum: "$charge" },
+            cashCharge: {
+              $sum: { $cond: [{ $eq: ["$chargeMethod", "cash"] }, "$charge", 0] },
+            },
+            upiCharge: {
+              $sum: { $cond: [{ $eq: ["$chargeMethod", "upi"] }, "$charge", 0] },
+            },
           },
         },
-      },
-    ]),
+      ],
+      aggOptions
+    ),
   ]);
 
   const entryRow = entryAgg[0] ?? {
@@ -169,7 +172,7 @@ export async function generateDailyShopSummary(
         source,
       },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, new: true, setDefaultsOnInsert: true, session }
   );
 
   return summary;
@@ -177,42 +180,89 @@ export async function generateDailyShopSummary(
 
 export interface BatchSummaryResult {
   dateKey: string;
+  skipped?: boolean;
+  reason?: string;
   totalShops: number;
   succeeded: number;
   failed: { shopId: string; shopName: string; error: string }[];
 }
 
-/**
- * Runs daily summary aggregation for every shop in the database.
- * Uses per-shop error isolation so one shop failing does not abort the rest.
- */
 export async function generateDailySummariesForAllShops(
   dateKey: string = getTodayDateStrIST(),
   source: DailySummarySource = "cron"
 ): Promise<BatchSummaryResult> {
   assertValidDateKey(dateKey);
 
-  const shops = await Shop.find({}).select("_id shopName").lean();
-  const failed: BatchSummaryResult["failed"] = [];
-  let succeeded = 0;
-
-  for (const shop of shops) {
+  if (source === "cron") {
     try {
-      await generateDailyShopSummary(shop._id, dateKey, source);
-      succeeded += 1;
-    } catch (err) {
-      failed.push({
-        shopId: shop._id.toString(),
-        shopName: shop.shopName,
-        error: err instanceof Error ? err.message : "Unknown error",
+      await CronJobRun.create({
+        jobName: JOB_NAME,
+        dateKey,
+        status: "running",
+        startedAt: new Date(),
       });
+    } catch (err: unknown) {
+      if (
+        typeof err === "object" &&
+        err !== null &&
+        "code" in err &&
+        err.code === 11000
+      ) {
+        return {
+          dateKey,
+          skipped: true,
+          reason: `Cron job already ran or is running for ${dateKey}.`,
+          totalShops: 0,
+          succeeded: 0,
+          failed: [],
+        };
+      }
+      throw err;
     }
   }
 
-  return {
-    dateKey,
-    totalShops: shops.length,
-    succeeded,
-    failed,
-  };
+  const mongoSession = await mongoose.startSession();
+  let totalShops = 0;
+
+  try {
+    await mongoSession.withTransaction(async () => {
+      const shops = await Shop.find({})
+        .select("_id shopName")
+        .session(mongoSession)
+        .lean();
+
+      totalShops = shops.length;
+
+      for (const shop of shops) {
+        await generateDailyShopSummary(shop._id, dateKey, source, mongoSession);
+      }
+
+      if (source === "cron") {
+        await CronJobRun.updateOne(
+          { jobName: JOB_NAME, dateKey },
+          {
+            $set: {
+              status: "completed",
+              finishedAt: new Date(),
+            },
+          },
+          { session: mongoSession }
+        );
+      }
+    });
+
+    return {
+      dateKey,
+      totalShops,
+      succeeded: totalShops,
+      failed: [],
+    };
+  } catch (err) {
+    if (source === "cron") {
+      await CronJobRun.deleteOne({ jobName: JOB_NAME, dateKey }).catch(() => {});
+    }
+    throw err;
+  } finally {
+    await mongoSession.endSession();
+  }
 }

@@ -10,7 +10,7 @@ const fetchShopNameCached = unstable_cache(
     return shop?.shopName ?? "Cafe Dashboard";
   },
   ["shop-name"],
-  { revalidate: 300 }
+  { revalidate: 300, tags: ["shop-name"] }
 );
 
 export const getShopName = cache(async (shopId: string): Promise<string> => {

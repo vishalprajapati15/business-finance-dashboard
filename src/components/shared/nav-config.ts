@@ -9,6 +9,7 @@ import {
   FiTrendingDown,
   FiRepeat,
   FiClock,
+  FiUser,
 } from "react-icons/fi";
 import type { IconType } from "react-icons";
 import type { UserRole } from "@/models/User";
@@ -29,6 +30,7 @@ export const NAV_CONFIG: Record<UserRole, NavItem[]> = {
     { label: "Expenses", href: "/owner/expenses", icon: FiTrendingDown },
     { label: "Daily History", href: "/owner/daily-history", icon: FiClock },
     { label: "Reports", href: "/owner/reports", icon: FiBarChart2 },
+    { label: "Profile", href: "/owner/profile", icon: FiUser },
   ],
   partner: [
     { label: "Dashboard", href: "/partner/dashboard", icon: FiGrid },

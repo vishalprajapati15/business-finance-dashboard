@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/daily-shop-summary",
-      "schedule": "15 18 * * *"
+      "schedule": "20 16 * * *"
     }
   ]
 }
