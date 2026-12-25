@@ -71,7 +71,7 @@ export function LoginForm() {
     <Card className="p-2">
       <CardHeader className="space-y-1.5">
         <CardTitle className="font-headline text-2xl font-semibold text-on-surface">
-          Sign in to your account
+          Sign in to BizManage
         </CardTitle>
         <CardDescription>
           Access your role-specific dashboard and daily records.
@@ -79,25 +79,6 @@ export function LoginForm() {
       </CardHeader>
 
       <CardContent className="space-y-5">
-        <div className="flex items-start gap-2.5 rounded-md border border-outline/40 bg-surface-elevated/60 p-3 text-xs text-muted-text">
-          <FiInfo className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
-          <div className="space-y-0.5 leading-relaxed">
-            <p className="font-label font-semibold text-on-surface">
-              Login Identifier Guide
-            </p>
-            <p>
-              <span className="font-medium text-on-surface">Owner:</span> Sign in
-              with your registered 10-digit mobile number.
-            </p>
-            <p>
-              <span className="font-medium text-on-surface">
-                Partner &amp; Worker:
-              </span>{" "}
-              Sign in with your assigned username.
-            </p>
-          </div>
-        </div>
-
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="identifier">Mobile Number or Username</Label>

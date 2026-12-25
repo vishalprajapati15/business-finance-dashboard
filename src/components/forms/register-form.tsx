@@ -62,10 +62,6 @@ export function RegisterForm() {
         <CardTitle className="font-headline text-2xl font-semibold text-on-surface">
           Register your shop
         </CardTitle>
-        <CardDescription>
-          Only the first owner can register. Partners &amp; workers are added
-          later from the Team panel.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -81,7 +77,7 @@ export function RegisterForm() {
             <Label htmlFor="shopName">Shop name</Label>
             <Input
               id="shopName"
-              placeholder="Kumar Digital Seva Kendra"
+              placeholder="e.g. Sharma Enterprises"
               {...register("shopName")}
             />
             {errors.shopName && (

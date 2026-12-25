@@ -25,11 +25,10 @@ const splineSansMono = Spline_Sans_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cafe — Financial & Service Management",
+  title: "BizManage — Business & User Management Dashboard",
   description:
-    "Financial management dashboard for a cyber cafe / Digital Seva Kendra",
+    "Track daily Cash & UPI collections, partner revenue shares, transactions, and shop expenses with BizManage.",
 };
-
 export default function RootLayout({
   children,
 }: {

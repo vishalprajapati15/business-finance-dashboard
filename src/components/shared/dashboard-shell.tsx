@@ -1,5 +1,5 @@
 "use client";
-
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -105,12 +105,19 @@ export function DashboardShell({
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-outline/40 bg-surface/60 backdrop-blur-xl">
         <div className="flex items-center gap-3 border-b border-outline/30 px-5 py-5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-action text-on-primary-action shadow-glow">
-            <FiZap className="h-5 w-5" />
+          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg shadow-glow">
+            <Image
+              src="/logo_full.png"
+              alt="BizManage logo"
+              width={36}
+              height={36}
+              priority
+              className="h-full w-full scale-125 object-cover"
+            />
           </div>
           <div className="min-w-0">
             <p className="truncate font-title text-sm font-semibold text-on-surface">
-              {shopName ?? "Seva Kendra Hub"}
+              {shopName ?? "BizManage"}
             </p>
             <p className="font-body text-xs text-muted-text">
               {ROLE_LABEL[role]} panel
@@ -144,12 +151,19 @@ export function DashboardShell({
               </SheetTrigger>
               <SheetContent className="flex flex-col border-outline/40 bg-surface/95 backdrop-blur-xl">
                 <div className="mb-6 flex items-center gap-3 border-b border-outline/30 px-1 pb-4 pt-2">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-action text-on-primary-action shadow-glow">
-                    <FiZap className="h-5 w-5" />
+                  <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg shadow-glow">
+                    <Image
+                      src="/logo_full.png"
+                      alt="BizManage logo"
+                      width={36}
+                      height={36}
+                      priority
+                      className="h-full w-full scale-125 object-cover"
+                    />
                   </div>
                   <div className="min-w-0">
                     <p className="truncate font-title text-sm font-semibold text-on-surface">
-                      {shopName ?? "Seva Kendra Hub"}
+                      {shopName ?? "BizManage"}
                     </p>
                     <p className="font-body text-xs text-muted-text">
                       {ROLE_LABEL[role]} panel

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { FiZap } from "react-icons/fi";
 import { getSession } from "@/lib/auth";
+import Image from "next/image";
 
 export default async function AuthLayout({
   children,
@@ -21,27 +22,39 @@ export default async function AuthLayout({
 
         <div className="relative z-10 flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-action text-on-primary-action shadow-glow">
-            <FiZap className="h-5 w-5" />
+            <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl shadow-glow">
+              <Image
+                src="/logo_full.png"
+                alt="BizManage logo"
+                width={40}
+                height={40}
+                priority
+                className="h-full w-full scale-125 object-cover"
+              />
+            </div>
           </div>
           <div>
-            <p className="font-title text-base font-semibold text-on-surface">
-              Seva Kendra Digital Hub
+            <p className="font-title text-base font-semibold tracking-tight text-on-surface">
+              BizManage
             </p>
             <p className="font-body text-xs text-muted-text">
-              Financial &amp; Service Operations
+              Business & User Management Dashboard
             </p>
           </div>
         </div>
 
         <div className="relative z-10 max-w-lg space-y-6">
           <div className="space-y-3">
+            <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-label text-xs font-medium text-primary">
+              All-in-One Shop Finance Platform
+            </span>
             <h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-on-background">
-              Precision financial control for your Digital Seva Kendra.
+              Run your business smarter with BizManage.
             </h1>
             <p className="font-body text-sm leading-relaxed text-muted-text">
-              Track daily Cash &amp; UPI collections, automated partner revenue
-              shares, PayBingo &amp; Cash-to-UPI charges, and shop expenses in
-              one unified workspace.
+              Track daily Cash & UPI collections, automate partner revenue
+              shares, manage charges, and monitor
+              shop expenses in one unified workspace.
             </p>
           </div>
 
@@ -81,14 +94,14 @@ export default async function AuthLayout({
               aria-hidden="true"
             >
               <defs>
-                <linearGradient id="stitchTrend" x1="0" y1="0" x2="360" y2="0">
+                <linearGradient id="bizManageTrend" x1="0" y1="0" x2="360" y2="0">
                   <stop offset="0%" stopColor="#6366F1" />
                   <stop offset="100%" stopColor="#06B6D4" />
                 </linearGradient>
               </defs>
               <path
                 d="M8 46 C 65 40, 95 28, 150 30 C 205 32, 235 16, 290 18 C 318 19, 338 12, 352 10"
-                stroke="url(#stitchTrend)"
+                stroke="url(#bizManageTrend)"
                 strokeWidth="3"
                 strokeLinecap="round"
               />
@@ -99,17 +112,39 @@ export default async function AuthLayout({
         </div>
 
         <div className="relative z-10 flex items-center justify-between text-xs text-muted-text">
-          <span>Role-isolated access for Owner, Partner &amp; Worker</span>
-          <span className="font-mono">INR · v1.1</span>
+          <span>© {new Date().getFullYear()} BizManage · Business & User Management Dashboard</span>
         </div>
       </aside>
 
       {/* Right Auth Form Column */}
-      <div className="relative flex min-h-screen items-center justify-center p-4 sm:p-8">
+      <div className="relative flex min-h-screen flex-col items-center justify-center p-4 sm:p-8">
         <div className="pointer-events-none fixed inset-0 overflow-hidden lg:hidden">
           <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-primary/20 blur-[120px]" />
           <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-secondary/20 blur-[120px]" />
         </div>
+
+        {/* Mobile Brand Header */}
+        <div className="relative z-10 mb-6 flex items-center gap-2.5 lg:hidden">
+          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg shadow-glow">
+            <Image
+              src="/logo_full.png"
+              alt="BizManage logo"
+              width={36}
+              height={36}
+              priority
+              className="h-full w-full scale-125 object-cover"
+            />
+          </div>
+          <div>
+            <p className="font-title text-base font-semibold leading-tight text-on-surface">
+              BizManage
+            </p>
+            <p className="font-body text-[11px] text-muted-text">
+              Smart Business & User Management Dashboard
+            </p>
+          </div>
+        </div>
+
         <div className="relative z-10 w-full max-w-md">{children}</div>
       </div>
     </div>

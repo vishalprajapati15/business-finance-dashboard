@@ -111,7 +111,7 @@ export function UserForm({ onSuccess, onCancel }: UserFormProps) {
         <Input
           id="email"
           type="email"
-          placeholder="rohan@sevakendra.in"
+          placeholder="rohan@bizmanage.in"
           {...register("email")}
         />
         {errors.email && (
