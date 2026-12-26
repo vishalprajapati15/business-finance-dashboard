@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
 import { ownerForgotSendOtpSchema } from "@/lib/validations/auth";
-import { sendOtpEmail } from "@/lib/resend";
+import { sendOtpEmail } from "@/lib/emails/otp-email";
 import { checkLoginRateLimit } from "@/lib/rate-limit";
 import { ApiError, handleApiError } from "@/lib/permissions";
 

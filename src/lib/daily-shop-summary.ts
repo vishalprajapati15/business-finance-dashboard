@@ -3,10 +3,17 @@ import Entry from "@/models/Entry";
 import Expense from "@/models/Expense";
 import Transaction from "@/models/Transaction";
 import Shop from "@/models/Shop";
+import User from "@/models/User";
 import DailyShopSummary, {
   type DailySummarySource,
   type IDailyShopSummary,
 } from "@/models/daily-shop-summary";
+import { sendOwnerDailySummaryEmail } from "@/lib/emails/owner-daily-summary-email";
+import { sendPartnerDailyEarningsEmail } from "@/lib/emails/partner-daily-earnings-email";
+import {
+  generateOwnerDailySummaryPdfBuffer,
+  generatePartnerDailyEarningsPdfBuffer,
+} from "@/lib/pdf-reports";
 import CronJobRun from "@/models/cron-job-run";
 import { getCustomRangeIST, getTodayDateStrIST } from "@/lib/date-utils";
 
@@ -178,6 +185,11 @@ export async function generateDailyShopSummary(
   return summary;
 }
 
+export interface EmailDispatchResult {
+  sent: number;
+  failed: { to: string; role: "owner" | "partner"; shopName: string; error: string }[];
+}
+
 export interface BatchSummaryResult {
   dateKey: string;
   skipped?: boolean;
@@ -185,6 +197,146 @@ export interface BatchSummaryResult {
   totalShops: number;
   succeeded: number;
   failed: { shopId: string; shopName: string; error: string }[];
+  emails?: EmailDispatchResult;
+}
+
+async function sendDailyEmailsForShop(params: {
+  shopId: mongoose.Types.ObjectId;
+  shopName: string;
+  dateKey: string;
+  summary: IDailyShopSummary;
+  recipientEmail: string;
+}): Promise<EmailDispatchResult> {
+  const { shopId, shopName, dateKey, summary, recipientEmail } = params;
+  const result: EmailDispatchResult = { sent: 0, failed: [] };
+
+  // 1) Generate PDF & send email for each active OWNER in this shop
+  try {
+    const owners = await User.find({
+      shopId,
+      role: "owner",
+      isActive: true,
+    })
+      .select("_id name email")
+      .lean();
+
+    for (const owner of owners) {
+      try {
+        const ownerPdf = await generateOwnerDailySummaryPdfBuffer({
+          shopName,
+          ownerName: owner.name,
+          dateKey,
+          summary,
+        });
+
+        await sendOwnerDailySummaryEmail({
+          to: recipientEmail,
+          ownerName: owner.name,
+          shopName,
+          dateKey,
+          summary,
+          pdfBuffer: ownerPdf,
+        });
+        result.sent += 1;
+      } catch (err) {
+        result.failed.push({
+          to: recipientEmail,
+          role: "owner",
+          shopName,
+          error:
+            err instanceof Error
+              ? `${owner.name}: ${err.message}`
+              : `${owner.name}: Failed to send owner email`,
+        });
+      }
+    }
+  } catch (err) {
+    result.failed.push({
+      to: recipientEmail,
+      role: "owner",
+      shopName,
+      error: err instanceof Error ? err.message : "Failed to load owners",
+    });
+  }
+
+  // 2) Generate PDF & send email for each active PARTNER in this shop
+  try {
+    const { start: periodStart, end: periodEnd } = getCustomRangeIST(dateKey, dateKey);
+    const partners = await User.find({
+      shopId,
+      role: "partner",
+      isActive: true,
+    })
+      .select("_id name email")
+      .lean();
+
+    for (const partner of partners) {
+      try {
+        const entries = await Entry.find({
+          shopId,
+          createdBy: partner._id,
+          createdByRole: "partner",
+          createdAt: { $gte: periodStart, $lt: periodEnd },
+        })
+          .select("formName serviceName serviceTypeSnapshot amount partnerShare ownerShare")
+          .sort({ createdAt: 1 })
+          .lean();
+
+        const totalRevenue = entries.reduce((sum, e) => sum + e.amount, 0);
+        const totalMyShare = entries.reduce((sum, e) => sum + e.partnerShare, 0);
+
+        const sharedEntries = entries
+          .filter((e) => e.serviceTypeSnapshot === "shared")
+          .map((e) => ({
+            formName: e.formName || e.serviceName,
+            serviceName: e.serviceName,
+            ownerShare: e.ownerShare,
+            partnerShare: e.partnerShare,
+            amount: e.amount,
+          }));
+
+        const partnerPdf = await generatePartnerDailyEarningsPdfBuffer({
+          shopName,
+          partnerName: partner.name,
+          dateKey,
+          totalRevenue,
+          totalMyShare,
+          sharedEntries,
+        });
+
+        await sendPartnerDailyEarningsEmail({
+          to: recipientEmail,
+          partnerName: partner.name,
+          shopName,
+          dateKey,
+          totalRevenue,
+          totalMyShare,
+          sharedEntriesCount: sharedEntries.length,
+          pdfBuffer: partnerPdf,
+        });
+        result.sent += 1;
+      } catch (err) {
+        result.failed.push({
+          to: recipientEmail,
+          role: "partner",
+          shopName,
+          error:
+            err instanceof Error
+              ? `${partner.name}: ${err.message}`
+              : `${partner.name}: Failed to send partner email`,
+        });
+      }
+    }
+  } catch (err) {
+    result.failed.push({
+      to: recipientEmail,
+      role: "partner",
+      shopName,
+      error: err instanceof Error ? err.message : "Failed to load partners",
+    });
+  }
+
+  return result;
 }
 
 export async function generateDailySummariesForAllShops(
@@ -221,8 +373,14 @@ export async function generateDailySummariesForAllShops(
     }
   }
 
+  // Step 1: Create & commit all snapshots first (isolated from email sending)
   const mongoSession = await mongoose.startSession();
   let totalShops = 0;
+  const generatedSnapshots: {
+    shopId: mongoose.Types.ObjectId;
+    shopName: string;
+    summary: IDailyShopSummary;
+  }[] = [];
 
   try {
     await mongoSession.withTransaction(async () => {
@@ -234,7 +392,17 @@ export async function generateDailySummariesForAllShops(
       totalShops = shops.length;
 
       for (const shop of shops) {
-        await generateDailyShopSummary(shop._id, dateKey, source, mongoSession);
+        const summary = await generateDailyShopSummary(
+          shop._id,
+          dateKey,
+          source,
+          mongoSession
+        );
+        generatedSnapshots.push({
+          shopId: shop._id,
+          shopName: shop.shopName,
+          summary,
+        });
       }
 
       if (source === "cron") {
@@ -250,19 +418,54 @@ export async function generateDailySummariesForAllShops(
         );
       }
     });
-
-    return {
-      dateKey,
-      totalShops,
-      succeeded: totalShops,
-      failed: [],
-    };
   } catch (err) {
     if (source === "cron") {
-      await CronJobRun.deleteOne({ jobName: JOB_NAME, dateKey }).catch(() => {});
+      await CronJobRun.deleteOne({ jobName: JOB_NAME, dateKey }).catch(() => { });
     }
     throw err;
   } finally {
     await mongoSession.endSession();
   }
+
+  // Step 2: After snapshots are safely committed, send emails sequentially
+  const recipientEmail = process.env.REPORT_EMAIL?.trim();
+  const emailResult: EmailDispatchResult = { sent: 0, failed: [] };
+
+  if (recipientEmail) {
+    for (const item of generatedSnapshots) {
+      try {
+        const shopEmailResult = await sendDailyEmailsForShop({
+          shopId: item.shopId,
+          shopName: item.shopName,
+          dateKey,
+          summary: item.summary,
+          recipientEmail,
+        });
+        emailResult.sent += shopEmailResult.sent;
+        emailResult.failed.push(...shopEmailResult.failed);
+      } catch (err) {
+        emailResult.failed.push({
+          to: recipientEmail,
+          role: "owner",
+          shopName: item.shopName,
+          error: err instanceof Error ? err.message : "Email dispatch failed",
+        });
+      }
+    }
+  } else {
+    emailResult.failed.push({
+      to: "",
+      role: "owner",
+      shopName: "all",
+      error: "Missing REPORT_EMAIL environment variable.",
+    });
+  }
+
+  return {
+    dateKey,
+    totalShops,
+    succeeded: totalShops,
+    failed: [],
+    emails: emailResult,
+  };
 }
