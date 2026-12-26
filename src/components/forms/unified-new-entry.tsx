@@ -24,25 +24,25 @@ const MODE_OPTIONS: {
   description: string;
   icon: typeof FiList;
 }[] = [
-  {
-    value: "entry",
-    label: "New Entry",
-    description: "Record a service collection entry",
-    icon: FiList,
-  },
-  {
-    value: "transaction",
-    label: "New Transaction",
-    description: "Cash to UPI or PayBingo withdrawal",
-    icon: FiRepeat,
-  },
-  {
-    value: "expense",
-    label: "New Expense",
-    description: "Record a shop expense",
-    icon: FiTrendingDown,
-  },
-];
+    {
+      value: "entry",
+      label: "New Entry",
+      description: "Record a service collection entry",
+      icon: FiList,
+    },
+    {
+      value: "transaction",
+      label: "New Transaction",
+      description: "Cash to UPI or PayBingo withdrawal",
+      icon: FiRepeat,
+    },
+    {
+      value: "expense",
+      label: "New Expense",
+      description: "Record a shop expense",
+      icon: FiTrendingDown,
+    },
+  ];
 
 export function UnifiedNewEntry({ role }: { role: "partner" | "worker" }) {
   const router = useRouter();
@@ -156,7 +156,7 @@ export function UnifiedNewEntry({ role }: { role: "partner" | "worker" }) {
           <CardContent>
             <EntryForm
               role={role}
-              onCreated={() => router.push(`${basePath}/entries`)}
+              onCreated={() => { }}
             />
           </CardContent>
         </Card>
