@@ -3,7 +3,14 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { FiArrowLeft } from "react-icons/fi";
+import {
+  FiArrowLeft,
+  FiChevronLeft,
+  FiChevronRight,
+  FiFileText,
+  FiRepeat,
+  FiTrendingDown,
+} from "react-icons/fi";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -14,8 +21,49 @@ import {
 } from "@/components/ui/dialog";
 import { ResetPasswordForm } from "@/components/forms/reset-password-form";
 import { cn, paiseToRupeesDisplay } from "@/lib/utils";
-import { formatDateTimeIST } from "@/lib/date-utils";
-import type { UserRow, EntryRow } from "@/types";
+import { formatDateIST, formatDateTimeIST } from "@/lib/date-utils";
+import type { UserRow, EntryRow, TransactionRow, ExpenseRow } from "@/types";
+
+type ActivityTab = "entry" | "transaction" | "expense";
+
+interface EntrySummary {
+  totalEntries: number;
+  totalAmount: number;
+  cashAmount: number;
+  upiAmount: number;
+  partnerShare?: number;
+  ownerShare?: number;
+}
+
+interface TransactionSummary {
+  totalTransactions: number;
+  cashToUpiCount: number;
+  paybingoCount: number;
+  totalAmount: number;
+  cashToUpiAmount: number;
+  paybingoAmount: number;
+  totalCharge: number;
+  cashCharge: number;
+  upiCharge: number;
+}
+
+interface ExpenseSummary {
+  totalAmount: number;
+  cashAmount: number;
+  upiAmount: number;
+  count: number;
+}
+
+interface TabState<T, S> {
+  items: T[] | null;
+  total: number;
+  page: number;
+  totalPages: number;
+  summary: S | null;
+  loading: boolean;
+}
+
+const PAGE_LIMIT = 50;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -26,14 +74,48 @@ function getInitials(name: string): string {
 
 export default function UserProfilePage() {
   const params = useParams<{ id: string }>();
+  const userId = params.id;
+
   const [user, setUser] = useState<UserRow | null>(null);
-  const [entries, setEntries] = useState<EntryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [toggling, setToggling] = useState(false);
 
+  const [activeTab, setActiveTab] = useState<ActivityTab>("entry");
+
+  const [entryState, setEntryState] = useState<TabState<EntryRow, EntrySummary>>({
+    items: null,
+    total: 0,
+    page: 1,
+    totalPages: 1,
+    summary: null,
+    loading: true,
+  });
+
+  const [transactionState, setTransactionState] = useState<
+    TabState<TransactionRow, TransactionSummary>
+  >({
+    items: null,
+    total: 0,
+    page: 1,
+    totalPages: 1,
+    summary: null,
+    loading: true,
+  });
+
+  const [expenseState, setExpenseState] = useState<
+    TabState<ExpenseRow, ExpenseSummary>
+  >({
+    items: null,
+    total: 0,
+    page: 1,
+    totalPages: 1,
+    summary: null,
+    loading: true,
+  });
+
   const loadUser = useCallback(() => {
-    fetch(`/api/users/${params.id}`)
+    fetch(`/api/users/${userId}`)
       .then(async (r) => {
         const j = await r.json();
         if (!r.ok) throw new Error(j.error ?? "User not found.");
@@ -45,20 +127,104 @@ export default function UserProfilePage() {
         setError(msg);
         toast.error(msg);
       });
-  }, [params.id]);
+  }, [userId]);
+
+  const loadEntries = useCallback(
+    (page = 1) => {
+      setEntryState((prev) => ({ ...prev, loading: true }));
+      fetch(`/api/entries?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`)
+        .then(async (r) => {
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error ?? "Failed to load entries.");
+          return j;
+        })
+        .then((j) => {
+          setEntryState({
+            items: j.entries ?? [],
+            total: j.total ?? 0,
+            page: j.page ?? page,
+            totalPages: j.totalPages ?? 1,
+            summary: j.summary ?? null,
+            loading: false,
+          });
+        })
+        .catch(() => {
+          setEntryState((prev) => ({
+            ...prev,
+            items: [],
+            loading: false,
+          }));
+        });
+    },
+    [userId]
+  );
+
+  const loadTransactions = useCallback(
+    (page = 1) => {
+      setTransactionState((prev) => ({ ...prev, loading: true }));
+      fetch(`/api/transactions?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`)
+        .then(async (r) => {
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error ?? "Failed to load transactions.");
+          return j;
+        })
+        .then((j) => {
+          setTransactionState({
+            items: j.transactions ?? [],
+            total: j.total ?? 0,
+            page: j.page ?? page,
+            totalPages: j.totalPages ?? 1,
+            summary: j.summary ?? null,
+            loading: false,
+          });
+        })
+        .catch(() => {
+          setTransactionState((prev) => ({
+            ...prev,
+            items: [],
+            loading: false,
+          }));
+        });
+    },
+    [userId]
+  );
+
+  const loadExpenses = useCallback(
+    (page = 1) => {
+      setExpenseState((prev) => ({ ...prev, loading: true }));
+      fetch(`/api/expenses?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`)
+        .then(async (r) => {
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error ?? "Failed to load expenses.");
+          return j;
+        })
+        .then((j) => {
+          setExpenseState({
+            items: j.expenses ?? [],
+            total: j.total ?? 0,
+            page: j.page ?? page,
+            totalPages: j.totalPages ?? 1,
+            summary: j.summary ?? null,
+            loading: false,
+          });
+        })
+        .catch(() => {
+          setExpenseState((prev) => ({
+            ...prev,
+            items: [],
+            loading: false,
+          }));
+        });
+    },
+    [userId]
+  );
 
   useEffect(() => {
     loadUser();
-
-    fetch(`/api/entries?userId=${params.id}&limit=50`)
-      .then(async (r) => {
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.error ?? "Failed to load entries.");
-        return j;
-      })
-      .then((j) => setEntries(j.entries ?? []))
-      .catch(() => setEntries([]));
-  }, [params.id, loadUser]);
+    loadEntries(1);
+    loadTransactions(1);
+    loadExpenses(1);
+  }, [loadUser, loadEntries, loadTransactions, loadExpenses]);
 
   async function handleToggleActive() {
     if (!user) return;
@@ -83,10 +249,38 @@ export default function UserProfilePage() {
     }
   }
 
+  const joinedLabel = user?.createdAt ? formatDateIST(user.createdAt) : "Joining Date";
+
+  const tabs: {
+    key: ActivityTab;
+    label: string;
+    count: number | null;
+    icon: typeof FiFileText;
+  }[] = [
+      {
+        key: "entry",
+        label: "Entry",
+        count: entryState.items !== null ? entryState.total : null,
+        icon: FiFileText,
+      },
+      {
+        key: "transaction",
+        label: "Transaction",
+        count: transactionState.items !== null ? transactionState.total : null,
+        icon: FiRepeat,
+      },
+      {
+        key: "expense",
+        label: "Expense",
+        count: expenseState.items !== null ? expenseState.total : null,
+        icon: FiTrendingDown,
+      },
+    ];
+
   return (
     <div className="space-y-6">
       {/* Back Breadcrumb */}
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/owner/users"
           className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
@@ -94,6 +288,48 @@ export default function UserProfilePage() {
           <FiArrowLeft className="h-3.5 w-3.5" />
           Users
         </Link>
+
+        {/* Top Activity Switcher Buttons */}
+        <div
+          className="inline-flex w-full max-w-full overflow-x-auto scrollbar-thin rounded-md border border-border bg-card/80 p-1 sm:w-fit"
+          role="tablist"
+          aria-label="User activity type"
+        >
+          {tabs.map((item) => {
+            const Icon = item.icon;
+            const isSelected = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveTab(item.key)}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                  isSelected
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
+                {item.count !== null && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
+                      isSelected
+                        ? "bg-white/20 text-white"
+                        : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {error ? (
@@ -189,160 +425,546 @@ export default function UserProfilePage() {
             </div>
           </section>
 
-          {/* Consolidated Financial Summary */}
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <article className="glass-card flex flex-col gap-1.5 p-5">
-              <span className="text-xs font-semibold text-muted-foreground">
-                Today&apos;s Collection
-              </span>
-              <span className="font-headline text-2xl font-bold text-success tabular-nums">
-                {paiseToRupeesDisplay(user.todayCollection ?? 0)}
-              </span>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                Cash: {paiseToRupeesDisplay(user.todayCashCollection ?? 0)} ·
-                UPI: {paiseToRupeesDisplay(user.todayUpiCollection ?? 0)}
-              </span>
-            </article>
-
-            <article className="glass-card flex flex-col gap-1.5 p-5">
-              <span className="text-xs font-semibold text-muted-foreground">
-                This Month&apos;s Collection
-              </span>
-              <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
-                {paiseToRupeesDisplay(user.thisMonthCollection ?? 0)}
-              </span>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                Cash: {paiseToRupeesDisplay(user.thisMonthCashCollection ?? 0)}{" "}
-                · UPI: {paiseToRupeesDisplay(user.thisMonthUpiCollection ?? 0)}
-              </span>
-            </article>
-
-            <article className="glass-card flex flex-col gap-1.5 p-5">
-              <span className="text-xs font-semibold text-muted-foreground">
-                Today&apos;s Personal Expenses
-              </span>
-              <span className="font-headline text-2xl font-bold text-danger tabular-nums">
-                {paiseToRupeesDisplay(user.todayExpense ?? 0)}
-              </span>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                Cash: {paiseToRupeesDisplay(user.todayCashExpense ?? 0)} · UPI:{" "}
-                {paiseToRupeesDisplay(user.todayUpiExpense ?? 0)}
-              </span>
-            </article>
-
-            <article className="glass-card flex flex-col gap-1.5 p-5">
-              <span className="text-xs font-semibold text-muted-foreground">
-                This Month&apos;s Expenses
-              </span>
-              <span className="font-headline text-2xl font-bold text-warning tabular-nums">
-                {paiseToRupeesDisplay(user.thisMonthExpense ?? 0)}
-              </span>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                Cash: {paiseToRupeesDisplay(user.thisMonthCashExpense ?? 0)} ·
-                UPI: {paiseToRupeesDisplay(user.thisMonthUpiExpense ?? 0)}
-              </span>
-            </article>
-          </section>
-
-          {/* Recent Entry Activity */}
-          <section className="space-y-3">
-            <h2 className="font-title text-lg font-semibold text-foreground">
-              Recent Entry Activity
-            </h2>
-
-            <div className="glass-card overflow-hidden">
-              {!entries ? (
-                <div className="space-y-2 p-5">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <Skeleton key={i} className="h-12 rounded-md" />
-                  ))}
+          {/* Selected Tab: ENTRY */}
+          {activeTab === "entry" && (
+            <section className="space-y-4">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="font-title text-lg font-semibold text-foreground">
+                    All Entries
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Showing all entries from {joinedLabel} till now
+                  </p>
                 </div>
-              ) : entries.length === 0 ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">
-                  No entries from this user yet.
-                </p>
-              ) : (
-                <div className="w-full overflow-x-auto scrollbar-thin">
-                  <table className="w-full min-w-[760px] border-collapse text-left">
-                    <thead className="border-b border-border bg-muted/60">
-                      <tr>
-                        <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Entry ID
-                        </th>
-                        <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Service
-                        </th>
-                        <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Customer Ref
-                        </th>
-                        <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Method
-                        </th>
-                        <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Amount
-                        </th>
-                        {user.role !== "worker" && (
-                          <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                            Partner Share
-                          </th>
-                        )}
-                        <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Owner Share
-                        </th>
-                        <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Time (IST)
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60 tabular-nums">
-                      {entries.map((e) => (
-                        <tr
-                          key={e._id}
-                          className="transition-colors hover:bg-muted/40"
-                        >
-                          <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
-                            #{e._id.slice(-6).toUpperCase()}
-                          </td>
-                          <td className="px-4 py-3.5 text-sm font-medium text-foreground">
-                            {e.serviceName}
-                          </td>
-                          <td className="px-4 py-3.5 text-sm text-muted-foreground">
-                            {e.formName || "—"}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <span
-                              className={cn(
-                                "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase",
-                                e.paymentMethod === "cash"
-                                  ? "border border-success/40 bg-success/15 text-success"
-                                  : "border border-secondary/40 bg-secondary/15 text-secondary"
-                              )}
+                <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                  Total: {entryState.total}
+                </span>
+              </div>
+
+              {/* All-Time Entry Summary */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Total Entries Amount
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-success tabular-nums">
+                    {paiseToRupeesDisplay(entryState.summary?.totalAmount ?? 0)}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {entryState.summary?.totalEntries ?? 0} total entries
+                  </span>
+                </article>
+
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Cash / UPI Breakdown
+                  </span>
+                  <span className="font-headline text-lg font-bold text-foreground tabular-nums">
+                    {paiseToRupeesDisplay(entryState.summary?.cashAmount ?? 0)} Cash
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    UPI: {paiseToRupeesDisplay(entryState.summary?.upiAmount ?? 0)}
+                  </span>
+                </article>
+
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Today's Collection
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
+                    {paiseToRupeesDisplay(user.todayCollection ?? 0)}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    Month: {paiseToRupeesDisplay(user.thisMonthCollection ?? 0)}
+                  </span>
+                </article>
+
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Owner Share (All-Time)
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-primary tabular-nums">
+                    {paiseToRupeesDisplay(entryState.summary?.ownerShare ?? 0)}
+                  </span>
+                  {user.role !== "worker" && (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      Partner:{" "}
+                      {paiseToRupeesDisplay(entryState.summary?.partnerShare ?? 0)}
+                    </span>
+                  )}
+                </article>
+              </div>
+
+              <div className="glass-card overflow-hidden">
+                {entryState.loading || !entryState.items ? (
+                  <div className="space-y-2 p-5">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Skeleton key={i} className="h-12 rounded-md" />
+                    ))}
+                  </div>
+                ) : entryState.items.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-muted-foreground">
+                    No entries from this user yet.
+                  </p>
+                ) : (
+                  <>
+                    <div className="w-full overflow-x-auto scrollbar-thin">
+                      <table className="w-full min-w-[760px] border-collapse text-left">
+                        <thead className="border-b border-border bg-muted/60">
+                          <tr>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Entry ID
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Service
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Customer Ref
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Method
+                            </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Amount
+                            </th>
+                            {user.role !== "worker" && (
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Partner Share
+                              </th>
+                            )}
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Owner Share
+                            </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Time (IST)
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/60 tabular-nums">
+                          {entryState.items.map((e) => (
+                            <tr
+                              key={e._id}
+                              className="transition-colors hover:bg-muted/40"
                             >
-                              {e.paymentMethod ?? "—"}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-success">
-                            {paiseToRupeesDisplay(e.amount)}
-                          </td>
-                          {user.role !== "worker" && (
-                            <td className="px-4 py-3.5 text-right font-mono text-sm text-primary">
-                              {paiseToRupeesDisplay(e.partnerShare)}
-                            </td>
-                          )}
-                          <td className="px-4 py-3.5 text-right font-mono text-sm text-foreground">
-                            {paiseToRupeesDisplay(e.ownerShare)}
-                          </td>
-                          <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
-                            {formatDateTimeIST(e.createdAt)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                              <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
+                                #{e._id.slice(-6).toUpperCase()}
+                              </td>
+                              <td className="px-4 py-3.5 text-sm font-medium text-foreground">
+                                {e.serviceName}
+                              </td>
+                              <td className="px-4 py-3.5 text-sm text-muted-foreground">
+                                {e.formName || "—"}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span
+                                  className={cn(
+                                    "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase",
+                                    e.paymentMethod === "cash"
+                                      ? "border border-success/40 bg-success/15 text-success"
+                                      : "border border-secondary/40 bg-secondary/15 text-secondary"
+                                  )}
+                                >
+                                  {e.paymentMethod ?? "—"}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-success">
+                                {paiseToRupeesDisplay(e.amount)}
+                              </td>
+                              {user.role !== "worker" && (
+                                <td className="px-4 py-3.5 text-right font-mono text-sm text-primary">
+                                  {paiseToRupeesDisplay(e.partnerShare)}
+                                </td>
+                              )}
+                              <td className="px-4 py-3.5 text-right font-mono text-sm text-foreground">
+                                {paiseToRupeesDisplay(e.ownerShare)}
+                              </td>
+                              <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
+                                {formatDateTimeIST(e.createdAt)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <PaginationBar
+                      page={entryState.page}
+                      totalPages={entryState.totalPages}
+                      total={entryState.total}
+                      loading={entryState.loading}
+                      onPageChange={loadEntries}
+                    />
+                  </>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* Selected Tab: TRANSACTION */}
+          {activeTab === "transaction" && (
+            <section className="space-y-4">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="font-title text-lg font-semibold text-foreground">
+                    All Transactions
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Showing all transactions from {joinedLabel} till now
+                  </p>
                 </div>
-              )}
-            </div>
-          </section>
+                <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                  Total: {transactionState.total}
+                </span>
+              </div>
+
+              {/* All-Time Transaction Summary */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Total Transaction Volume
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
+                    {paiseToRupeesDisplay(
+                      transactionState.summary?.totalAmount ?? 0
+                    )}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {transactionState.summary?.totalTransactions ?? 0} total
+                    transactions
+                  </span>
+                </article>
+
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Total Service Charges
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-success tabular-nums">
+                    {paiseToRupeesDisplay(
+                      transactionState.summary?.totalCharge ?? 0
+                    )}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    Cash:{" "}
+                    {paiseToRupeesDisplay(
+                      transactionState.summary?.cashCharge ?? 0
+                    )}{" "}
+                    · UPI:{" "}
+                    {paiseToRupeesDisplay(
+                      transactionState.summary?.upiCharge ?? 0
+                    )}
+                  </span>
+                </article>
+
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Cash to UPI
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-primary tabular-nums">
+                    {paiseToRupeesDisplay(
+                      transactionState.summary?.cashToUpiAmount ?? 0
+                    )}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {transactionState.summary?.cashToUpiCount ?? 0} transactions
+                  </span>
+                </article>
+
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    PayBingo
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-secondary tabular-nums">
+                    {paiseToRupeesDisplay(
+                      transactionState.summary?.paybingoAmount ?? 0
+                    )}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {transactionState.summary?.paybingoCount ?? 0} transactions
+                  </span>
+                </article>
+              </div>
+
+              <div className="glass-card overflow-hidden">
+                {transactionState.loading || !transactionState.items ? (
+                  <div className="space-y-2 p-5">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Skeleton key={i} className="h-12 rounded-md" />
+                    ))}
+                  </div>
+                ) : transactionState.items.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-muted-foreground">
+                    No transactions from this user yet.
+                  </p>
+                ) : (
+                  <>
+                    <div className="w-full overflow-x-auto scrollbar-thin">
+                      <table className="w-full min-w-[820px] border-collapse text-left">
+                        <thead className="border-b border-border bg-muted/60">
+                          <tr>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Transaction ID
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Type
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              PayBingo ID
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Charge Method
+                            </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Amount
+                            </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Service Charge
+                            </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Time (IST)
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/60 tabular-nums">
+                          {transactionState.items.map((t) => {
+                            const isPayBingo = t.transactionType === "paybingo";
+                            return (
+                              <tr
+                                key={t._id}
+                                className="transition-colors hover:bg-muted/40"
+                              >
+                                <td className="px-4 py-3.5 font-mono text-xs font-semibold text-primary">
+                                  {t.transactionId}
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span
+                                    className={cn(
+                                      "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                                      isPayBingo
+                                        ? "border border-secondary/40 bg-secondary/15 text-secondary"
+                                        : "border border-primary/40 bg-primary/20 text-foreground"
+                                    )}
+                                  >
+                                    {isPayBingo ? "PayBingo" : "Cash to UPI"}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
+                                  {t.paybingoTransactionId || "—"}
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span
+                                    className={cn(
+                                      "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase",
+                                      t.chargeMethod === "cash"
+                                        ? "border border-success/40 bg-success/15 text-success"
+                                        : "border border-secondary/40 bg-secondary/15 text-secondary"
+                                    )}
+                                  >
+                                    {t.chargeMethod}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-foreground">
+                                  {paiseToRupeesDisplay(t.amount)}
+                                </td>
+                                <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-success">
+                                  {paiseToRupeesDisplay(t.charge)}
+                                  {t.isChargeOverridden && (
+                                    <span className="ml-1.5 rounded bg-warning/15 px-1 py-0.5 text-[10px] font-medium text-warning">
+                                      Edited
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
+                                  {formatDateTimeIST(t.createdAt)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <PaginationBar
+                      page={transactionState.page}
+                      totalPages={transactionState.totalPages}
+                      total={transactionState.total}
+                      loading={transactionState.loading}
+                      onPageChange={loadTransactions}
+                    />
+                  </>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* Selected Tab: EXPENSE */}
+          {activeTab === "expense" && (
+            <section className="space-y-4">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="font-title text-lg font-semibold text-foreground">
+                    All Expenses
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Showing all expenses from {joinedLabel} till now
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                  Total: {expenseState.total}
+                </span>
+              </div>
+
+              {/* All-Time Expense Summary */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Total Expenses (All-Time)
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-danger tabular-nums">
+                    {paiseToRupeesDisplay(expenseState.summary?.totalAmount ?? 0)}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {expenseState.summary?.count ?? 0} total expenses
+                  </span>
+                </article>
+
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Cash / UPI Breakdown
+                  </span>
+                  <span className="font-headline text-lg font-bold text-foreground tabular-nums">
+                    {paiseToRupeesDisplay(expenseState.summary?.cashAmount ?? 0)}{" "}
+                    Cash
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    UPI:{" "}
+                    {paiseToRupeesDisplay(expenseState.summary?.upiAmount ?? 0)}
+                  </span>
+                </article>
+
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Today's Personal Expenses
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-warning tabular-nums">
+                    {paiseToRupeesDisplay(user.todayExpense ?? 0)}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    Cash: {paiseToRupeesDisplay(user.todayCashExpense ?? 0)} ·
+                    UPI: {paiseToRupeesDisplay(user.todayUpiExpense ?? 0)}
+                  </span>
+                </article>
+
+                <article className="glass-card flex flex-col gap-1.5 p-5">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    This Month's Expenses
+                  </span>
+                  <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
+                    {paiseToRupeesDisplay(user.thisMonthExpense ?? 0)}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    Cash: {paiseToRupeesDisplay(user.thisMonthCashExpense ?? 0)}{" "}
+                    · UPI: {paiseToRupeesDisplay(user.thisMonthUpiExpense ?? 0)}
+                  </span>
+                </article>
+              </div>
+
+              <div className="glass-card overflow-hidden">
+                {expenseState.loading || !expenseState.items ? (
+                  <div className="space-y-2 p-5">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Skeleton key={i} className="h-12 rounded-md" />
+                    ))}
+                  </div>
+                ) : expenseState.items.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-muted-foreground">
+                    No expenses from this user yet.
+                  </p>
+                ) : (
+                  <>
+                    <div className="w-full overflow-x-auto scrollbar-thin">
+                      <table className="w-full min-w-[760px] border-collapse text-left">
+                        <thead className="border-b border-border bg-muted/60">
+                          <tr>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Expense ID
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Title
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Category
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Description
+                            </th>
+                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Method
+                            </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Amount
+                            </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Time (IST)
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/60 tabular-nums">
+                          {expenseState.items.map((ex) => (
+                            <tr
+                              key={ex._id}
+                              className="transition-colors hover:bg-muted/40"
+                            >
+                              <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
+                                #{ex._id.slice(-6).toUpperCase()}
+                              </td>
+                              <td className="px-4 py-3.5 text-sm font-medium text-foreground">
+                                {ex.title}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                                  {ex.category}
+                                </span>
+                              </td>
+                              <td className="max-w-[220px] truncate px-4 py-3.5 text-sm text-muted-foreground">
+                                {ex.description || "—"}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span
+                                  className={cn(
+                                    "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase",
+                                    ex.paymentMethod === "cash"
+                                      ? "border border-success/40 bg-success/15 text-success"
+                                      : "border border-secondary/40 bg-secondary/15 text-secondary"
+                                  )}
+                                >
+                                  {ex.paymentMethod}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-danger">
+                                {paiseToRupeesDisplay(ex.amount)}
+                              </td>
+                              <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
+                                {formatDateTimeIST(ex.createdAt)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <PaginationBar
+                      page={expenseState.page}
+                      totalPages={expenseState.totalPages}
+                      total={expenseState.total}
+                      loading={expenseState.loading}
+                      onPageChange={loadExpenses}
+                    />
+                  </>
+                )}
+              </div>
+            </section>
+          )}
 
           {/* Reset Password Modal */}
           <Dialog open={resetOpen} onOpenChange={setResetOpen}>
@@ -360,6 +982,58 @@ export default function UserProfilePage() {
           </Dialog>
         </>
       )}
+    </div>
+  );
+}
+
+interface PaginationBarProps {
+  page: number;
+  totalPages: number;
+  total: number;
+  loading: boolean;
+  onPageChange: (nextPage: number) => void;
+}
+
+function PaginationBar({
+  page,
+  totalPages,
+  total,
+  loading,
+  onPageChange,
+}: PaginationBarProps) {
+  if (totalPages <= 1) return null;
+
+  const start = (page - 1) * PAGE_LIMIT + 1;
+  const end = Math.min(page * PAGE_LIMIT, total);
+
+  return (
+    <div className="flex flex-col items-center justify-between gap-2 border-t border-border bg-muted/30 px-4 py-3 text-xs text-muted-foreground sm:flex-row">
+      <span className="tabular-nums">
+        Showing {start}–{end} of {total}
+      </span>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={loading || page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 font-semibold text-foreground transition-colors hover:border-primary/50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <FiChevronLeft className="h-3.5 w-3.5" />
+          Prev
+        </button>
+        <span className="font-mono tabular-nums">
+          Page {page} / {totalPages}
+        </span>
+        <button
+          type="button"
+          disabled={loading || page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 font-semibold text-foreground transition-colors hover:border-primary/50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Next
+          <FiChevronRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
     </div>
   );
 }
