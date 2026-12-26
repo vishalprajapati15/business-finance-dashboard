@@ -11,6 +11,7 @@ import {
   FiRotateCcw,
 } from "react-icons/fi";
 import { toast } from "sonner";
+import { downloadCsv } from "@/lib/download-csv";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -144,12 +145,12 @@ export function ExpenseListSection({
     return () => window.clearTimeout(timer);
   }, [load, refreshTrigger]);
 
-  function exportCsv() {
+  async function exportCsv() {
     const sp = buildParams();
     sp.set("format", "csv");
     sp.delete("page");
     sp.delete("limit");
-    window.open(`/api/expenses?${sp.toString()}`, "_blank");
+    await downloadCsv(`/api/expenses?${sp.toString()}`, "expenses-export.csv");
   }
 
   function clearFilters() {

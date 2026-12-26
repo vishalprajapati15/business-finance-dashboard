@@ -31,6 +31,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import { downloadCsv } from "@/lib/download-csv";
 import { EntryDetailsModal } from "./entry-details-modal";
 import { paiseToRupeesDisplay } from "@/lib/utils";
 import { formatDateIST, formatTimeIST } from "@/lib/date-utils";
@@ -78,7 +79,6 @@ export function EntryListSection({
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [viewing, setViewing] = useState<EntryRow | null>(null);
-
   const [search, setSearch] = useState("");
   const [serviceId, setServiceId] = useState("all");
   const [paymentMethod, setPaymentMethod] = useState("all");
@@ -161,12 +161,12 @@ export function EntryListSection({
     return () => window.clearTimeout(timer);
   }, [load, refreshTrigger]);
 
-  function exportCsv() {
+  async function exportCsv() {
     const sp = buildParams();
     sp.set("format", "csv");
     sp.delete("page");
     sp.delete("limit");
-    window.open(`/api/entries?${sp.toString()}`, "_blank");
+    await downloadCsv(`/api/entries?${sp.toString()}`, "entries-export.csv");
   }
 
   function clearFilters() {

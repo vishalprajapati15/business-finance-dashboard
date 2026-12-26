@@ -10,6 +10,7 @@ import {
   FiSmartphone,
   FiRotateCcw,
 } from "react-icons/fi";
+import { downloadCsv } from "@/lib/download-csv";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -95,7 +96,7 @@ export function TransactionListSection({
     fetch("/api/users")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((j) => setUsers(j.users ?? []))
-      .catch(() => {});
+      .catch(() => { });
   }, [mode]);
 
   const buildParams = useCallback(() => {
@@ -159,12 +160,12 @@ export function TransactionListSection({
     return () => window.clearTimeout(timer);
   }, [load, refreshTrigger]);
 
-  function exportCsv() {
+  async function exportCsv() {
     const sp = buildParams();
     sp.set("format", "csv");
     sp.delete("page");
     sp.delete("limit");
-    window.open(`/api/transactions?${sp.toString()}`, "_blank");
+    await downloadCsv(`/api/transactions?${sp.toString()}`, "transactions-export.csv");
   }
 
   function clearFilters() {

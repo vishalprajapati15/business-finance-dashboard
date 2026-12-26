@@ -165,17 +165,18 @@ export async function GET(req: NextRequest) {
     }
 
     const parsedPage = parseInt(sp.get("page") ?? "1", 10);
-    const parsedLimit = parseInt(sp.get("limit") ?? "15", 10);
+    const parsedLimit = parseInt(sp.get("limit") ?? "20", 10);
+    const parsedOffset = parseInt(sp.get("offset") ?? "", 10);
     const page = Math.max(1, Number.isNaN(parsedPage) ? 1 : parsedPage);
-    const limit = Math.min(
-      100,
-      Math.max(1, Number.isNaN(parsedLimit) ? 15 : parsedLimit)
-    );
+    const limit = Math.min(100, Math.max(1, Number.isNaN(parsedLimit) ? 20 : parsedLimit));
+    const skip =!Number.isNaN(parsedOffset) && parsedOffset >= 0
+        ? parsedOffset
+        : (page - 1) * limit;
 
     const [transactions, summaryAgg] = await Promise.all([
       Transaction.find(filter)
         .sort({ createdAt: sort })
-        .skip((page - 1) * limit)
+        .skip(skip)
         .limit(limit)
         .lean(),
       Transaction.aggregate([

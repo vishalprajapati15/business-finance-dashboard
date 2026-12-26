@@ -7,11 +7,13 @@ import {
   FiArrowLeft,
   FiChevronLeft,
   FiChevronRight,
+  FiEye,
   FiFileText,
   FiRepeat,
   FiTrendingDown,
 } from "react-icons/fi";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -20,9 +22,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ResetPasswordForm } from "@/components/forms/reset-password-form";
+import { EntryDetailsModal } from "@/components/entries/entry-details-modal";
+import { TransactionDetailsModal } from "@/components/transactions/transaction-details-modal";
+import { ExpenseDetailsModal } from "@/components/expenses/expense-details-modal";
 import { cn, paiseToRupeesDisplay } from "@/lib/utils";
 import { formatDateIST, formatDateTimeIST } from "@/lib/date-utils";
-import type { UserRow, EntryRow, TransactionRow, ExpenseRow } from "@/types";
+import type { UserRow, EntryRow, TransactionRow, ExpenseRow, ServiceRow } from "@/types";
 
 type ActivityTab = "entry" | "transaction" | "expense";
 
@@ -82,6 +87,12 @@ export default function UserProfilePage() {
   const [toggling, setToggling] = useState(false);
 
   const [activeTab, setActiveTab] = useState<ActivityTab>("entry");
+  const [services, setServices] = useState<ServiceRow[]>([]);
+  const [viewingEntry, setViewingEntry] = useState<EntryRow | null>(null);
+  const [viewingTransaction, setViewingTransaction] = useState<TransactionRow | null>(null);
+  const [viewingExpense, setViewingExpense] = useState<ExpenseRow | null>(null);
+  const [todayTransactionSummary, setTodayTransactionSummary] = useState<TransactionSummary | null>(null);
+  const [todayExpenseSummary, setTodayExpenseSummary] = useState<ExpenseSummary | null>(null);
 
   const [entryState, setEntryState] = useState<TabState<EntryRow, EntrySummary>>({
     items: null,
@@ -162,13 +173,22 @@ export default function UserProfilePage() {
   const loadTransactions = useCallback(
     (page = 1) => {
       setTransactionState((prev) => ({ ...prev, loading: true }));
-      fetch(`/api/transactions?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`)
-        .then(async (r) => {
-          const j = await r.json();
-          if (!r.ok) throw new Error(j.error ?? "Failed to load transactions.");
-          return j;
-        })
-        .then((j) => {
+      Promise.all([
+        fetch(`/api/transactions?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`).then(
+          async (r) => {
+            const j = await r.json();
+            if (!r.ok) throw new Error(j.error ?? "Failed to load transactions.");
+            return j;
+          }
+        ),
+        fetch(`/api/transactions?userId=${userId}&period=today&page=1&limit=1`).then(
+          async (r) => {
+            if (!r.ok) return null;
+            return r.json();
+          }
+        ),
+      ])
+        .then(([j, todayJson]) => {
           setTransactionState({
             items: j.transactions ?? [],
             total: j.total ?? 0,
@@ -177,6 +197,7 @@ export default function UserProfilePage() {
             summary: j.summary ?? null,
             loading: false,
           });
+          setTodayTransactionSummary(todayJson?.summary ?? null);
         })
         .catch(() => {
           setTransactionState((prev) => ({
@@ -192,13 +213,22 @@ export default function UserProfilePage() {
   const loadExpenses = useCallback(
     (page = 1) => {
       setExpenseState((prev) => ({ ...prev, loading: true }));
-      fetch(`/api/expenses?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`)
-        .then(async (r) => {
-          const j = await r.json();
-          if (!r.ok) throw new Error(j.error ?? "Failed to load expenses.");
-          return j;
-        })
-        .then((j) => {
+      Promise.all([
+        fetch(`/api/expenses?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`).then(
+          async (r) => {
+            const j = await r.json();
+            if (!r.ok) throw new Error(j.error ?? "Failed to load expenses.");
+            return j;
+          }
+        ),
+        fetch(`/api/expenses?userId=${userId}&period=today&page=1&limit=1`).then(
+          async (r) => {
+            if (!r.ok) return null;
+            return r.json();
+          }
+        ),
+      ])
+        .then(([j, todayJson]) => {
           setExpenseState({
             items: j.expenses ?? [],
             total: j.total ?? 0,
@@ -207,6 +237,7 @@ export default function UserProfilePage() {
             summary: j.summary ?? null,
             loading: false,
           });
+          setTodayExpenseSummary(todayJson?.summary ?? null);
         })
         .catch(() => {
           setExpenseState((prev) => ({
@@ -224,6 +255,10 @@ export default function UserProfilePage() {
     loadEntries(1);
     loadTransactions(1);
     loadExpenses(1);
+    fetch("/api/services")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => setServices(j.services ?? []))
+      .catch(() => { });
   }, [loadUser, loadEntries, loadTransactions, loadExpenses]);
 
   async function handleToggleActive() {
@@ -539,13 +574,17 @@ export default function UserProfilePage() {
                             <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                               Time (IST)
                             </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Actions
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60 tabular-nums">
                           {entryState.items.map((e) => (
                             <tr
                               key={e._id}
-                              className="transition-colors hover:bg-muted/40"
+                              onClick={() => setViewingEntry(e)}
+                              className="cursor-pointer transition-colors hover:bg-muted/40"
                             >
                               <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
                                 #{e._id.slice(-6).toUpperCase()}
@@ -581,6 +620,19 @@ export default function UserProfilePage() {
                               </td>
                               <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
                                 {formatDateTimeIST(e.createdAt)}
+                              </td>
+                              <td
+                                className="whitespace-nowrap px-4 py-3.5 text-right"
+                                onClick={(ev) => ev.stopPropagation()}
+                              >
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setViewingEntry(e)}
+                                  aria-label={`View ${e.serviceName}`}
+                                >
+                                  <FiEye className="h-4 w-4" />
+                                </Button>
                               </td>
                             </tr>
                           ))}
@@ -685,6 +737,77 @@ export default function UserProfilePage() {
                 </article>
               </div>
 
+              {/* Today's Transaction Summary */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Today&apos;s Stats
+                </h3>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <article className="glass-card flex flex-col gap-1.5 p-5">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Today&apos;s Transaction Volume
+                    </span>
+                    <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
+                      {paiseToRupeesDisplay(
+                        todayTransactionSummary?.totalAmount ?? 0
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {todayTransactionSummary?.totalTransactions ?? 0} transactions today
+                    </span>
+                  </article>
+
+                  <article className="glass-card flex flex-col gap-1.5 p-5">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Today&apos;s Service Charges
+                    </span>
+                    <span className="font-headline text-2xl font-bold text-success tabular-nums">
+                      {paiseToRupeesDisplay(
+                        todayTransactionSummary?.totalCharge ?? 0
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      Cash:{" "}
+                      {paiseToRupeesDisplay(
+                        todayTransactionSummary?.cashCharge ?? 0
+                      )}{" "}
+                      · UPI:{" "}
+                      {paiseToRupeesDisplay(
+                        todayTransactionSummary?.upiCharge ?? 0
+                      )}
+                    </span>
+                  </article>
+
+                  <article className="glass-card flex flex-col gap-1.5 p-5">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Today&apos;s Cash to UPI
+                    </span>
+                    <span className="font-headline text-2xl font-bold text-primary tabular-nums">
+                      {paiseToRupeesDisplay(
+                        todayTransactionSummary?.cashToUpiAmount ?? 0
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {todayTransactionSummary?.cashToUpiCount ?? 0} transactions today
+                    </span>
+                  </article>
+
+                  <article className="glass-card flex flex-col gap-1.5 p-5">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Today&apos;s PayBingo
+                    </span>
+                    <span className="font-headline text-2xl font-bold text-secondary tabular-nums">
+                      {paiseToRupeesDisplay(
+                        todayTransactionSummary?.paybingoAmount ?? 0
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {todayTransactionSummary?.paybingoCount ?? 0} transactions today
+                    </span>
+                  </article>
+                </div>
+              </div>
+
               <div className="glass-card overflow-hidden">
                 {transactionState.loading || !transactionState.items ? (
                   <div className="space-y-2 p-5">
@@ -723,6 +846,9 @@ export default function UserProfilePage() {
                             <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                               Time (IST)
                             </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Actions
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60 tabular-nums">
@@ -731,7 +857,8 @@ export default function UserProfilePage() {
                             return (
                               <tr
                                 key={t._id}
-                                className="transition-colors hover:bg-muted/40"
+                                onClick={() => setViewingTransaction(t)}
+                                className="cursor-pointer transition-colors hover:bg-muted/40"
                               >
                                 <td className="px-4 py-3.5 font-mono text-xs font-semibold text-primary">
                                   {t.transactionId}
@@ -777,6 +904,19 @@ export default function UserProfilePage() {
                                 <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
                                   {formatDateTimeIST(t.createdAt)}
                                 </td>
+                                <td
+                                  className="whitespace-nowrap px-4 py-3.5 text-right"
+                                  onClick={(ev) => ev.stopPropagation()}
+                                >
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setViewingTransaction(t)}
+                                    aria-label={`View ${t.transactionId}`}
+                                  >
+                                    <FiEye className="h-4 w-4" />
+                                  </Button>
+                                </td>
                               </tr>
                             );
                           })}
@@ -814,8 +954,8 @@ export default function UserProfilePage() {
                 </span>
               </div>
 
-              {/* All-Time Expense Summary */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {/* All-Time & Monthly Expense Summary */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <article className="glass-card flex flex-col gap-1.5 p-5">
                   <span className="text-xs font-semibold text-muted-foreground">
                     Total Expenses (All-Time)
@@ -830,7 +970,7 @@ export default function UserProfilePage() {
 
                 <article className="glass-card flex flex-col gap-1.5 p-5">
                   <span className="text-xs font-semibold text-muted-foreground">
-                    Cash / UPI Breakdown
+                    Cash / UPI Breakdown (All-Time)
                   </span>
                   <span className="font-headline text-lg font-bold text-foreground tabular-nums">
                     {paiseToRupeesDisplay(expenseState.summary?.cashAmount ?? 0)}{" "}
@@ -844,20 +984,7 @@ export default function UserProfilePage() {
 
                 <article className="glass-card flex flex-col gap-1.5 p-5">
                   <span className="text-xs font-semibold text-muted-foreground">
-                    Today's Personal Expenses
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-warning tabular-nums">
-                    {paiseToRupeesDisplay(user.todayExpense ?? 0)}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    Cash: {paiseToRupeesDisplay(user.todayCashExpense ?? 0)} ·
-                    UPI: {paiseToRupeesDisplay(user.todayUpiExpense ?? 0)}
-                  </span>
-                </article>
-
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    This Month's Expenses
+                    This Month&apos;s Expenses
                   </span>
                   <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
                     {paiseToRupeesDisplay(user.thisMonthExpense ?? 0)}
@@ -867,6 +994,56 @@ export default function UserProfilePage() {
                     · UPI: {paiseToRupeesDisplay(user.thisMonthUpiExpense ?? 0)}
                   </span>
                 </article>
+              </div>
+
+              {/* Today's Expense Summary */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Today&apos;s Stats
+                </h3>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <article className="glass-card flex flex-col gap-1.5 p-5">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Today&apos;s Total Expenses
+                    </span>
+                    <span className="font-headline text-2xl font-bold text-warning tabular-nums">
+                      {paiseToRupeesDisplay(
+                        todayExpenseSummary?.totalAmount ?? user.todayExpense ?? 0
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {todayExpenseSummary?.count ?? 0} expenses today
+                    </span>
+                  </article>
+
+                  <article className="glass-card flex flex-col gap-1.5 p-5">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Today&apos;s Cash Expenses
+                    </span>
+                    <span className="font-headline text-2xl font-bold text-success tabular-nums">
+                      {paiseToRupeesDisplay(
+                        todayExpenseSummary?.cashAmount ?? user.todayCashExpense ?? 0
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      Paid in cash today
+                    </span>
+                  </article>
+
+                  <article className="glass-card flex flex-col gap-1.5 p-5">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Today&apos;s UPI Expenses
+                    </span>
+                    <span className="font-headline text-2xl font-bold text-primary tabular-nums">
+                      {paiseToRupeesDisplay(
+                        todayExpenseSummary?.upiAmount ?? user.todayUpiExpense ?? 0
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      Paid via UPI today
+                    </span>
+                  </article>
+                </div>
               </div>
 
               <div className="glass-card overflow-hidden">
@@ -907,13 +1084,17 @@ export default function UserProfilePage() {
                             <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                               Time (IST)
                             </th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                              Actions
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60 tabular-nums">
                           {expenseState.items.map((ex) => (
                             <tr
                               key={ex._id}
-                              className="transition-colors hover:bg-muted/40"
+                              onClick={() => setViewingExpense(ex)}
+                              className="cursor-pointer transition-colors hover:bg-muted/40"
                             >
                               <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
                                 #{ex._id.slice(-6).toUpperCase()}
@@ -947,6 +1128,19 @@ export default function UserProfilePage() {
                               <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
                                 {formatDateTimeIST(ex.createdAt)}
                               </td>
+                              <td
+                                className="whitespace-nowrap px-4 py-3.5 text-right"
+                                onClick={(ev) => ev.stopPropagation()}
+                              >
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setViewingExpense(ex)}
+                                  aria-label={`View ${ex.title}`}
+                                >
+                                  <FiEye className="h-4 w-4" />
+                                </Button>
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -965,6 +1159,49 @@ export default function UserProfilePage() {
               </div>
             </section>
           )}
+
+          <EntryDetailsModal
+            entry={viewingEntry}
+            mode="owner"
+            services={services}
+            onClose={() => setViewingEntry(null)}
+            onUpdated={() => {
+              loadEntries(entryState.page);
+              loadUser();
+            }}
+            onDeleted={() => {
+              loadEntries(entryState.page);
+              loadUser();
+            }}
+          />
+
+          <TransactionDetailsModal
+            transaction={viewingTransaction}
+            canEdit
+            onClose={() => setViewingTransaction(null)}
+            onUpdated={() => {
+              loadTransactions(transactionState.page);
+              loadUser();
+            }}
+            onDeleted={() => {
+              loadTransactions(transactionState.page);
+              loadUser();
+            }}
+          />
+
+          <ExpenseDetailsModal
+            expense={viewingExpense}
+            mode="owner"
+            onClose={() => setViewingExpense(null)}
+            onUpdated={() => {
+              loadExpenses(expenseState.page);
+              loadUser();
+            }}
+            onDeleted={() => {
+              loadExpenses(expenseState.page);
+              loadUser();
+            }}
+          />
 
           {/* Reset Password Modal */}
           <Dialog open={resetOpen} onOpenChange={setResetOpen}>
