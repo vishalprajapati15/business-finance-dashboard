@@ -80,6 +80,7 @@ export function EntryListSection({
   const [users, setUsers] = useState<UserRow[]>([]);
   const [viewing, setViewing] = useState<EntryRow | null>(null);
   const [search, setSearch] = useState("");
+  const [serviceType, setServiceType] = useState("all");
   const [serviceId, setServiceId] = useState("all");
   const [paymentMethod, setPaymentMethod] = useState("all");
   const [userId, setUserId] = useState("all");
@@ -107,6 +108,9 @@ export function EntryListSection({
     if (search.trim()) sp.set("search", search.trim());
     if (serviceId !== "all") sp.set("serviceId", serviceId);
     if (paymentMethod !== "all") sp.set("paymentMethod", paymentMethod);
+    if (mode !== "worker" && serviceType !== "all") {
+      sp.set("serviceType", serviceType);
+    }
     if (mode === "owner" && userId !== "all") sp.set("userId", userId);
 
     if (dateFrom && dateTo) {
@@ -124,6 +128,7 @@ export function EntryListSection({
     search,
     serviceId,
     paymentMethod,
+    serviceType,
     mode,
     userId,
     dateFrom,
@@ -173,6 +178,7 @@ export function EntryListSection({
     setSearch("");
     setServiceId("all");
     setPaymentMethod("all");
+    setServiceType("all");
     setUserId("all");
     setPeriod(defaultPeriod);
     setDateFrom("");
@@ -269,6 +275,25 @@ export function EntryListSection({
               <SelectItem value="upi">UPI</SelectItem>
             </SelectContent>
           </Select>
+
+          {mode !== "worker" && (
+            <Select
+              value={serviceType}
+              onValueChange={(v) => {
+                setPage(1);
+                setServiceType(v);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Form Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All form types</SelectItem>
+                <SelectItem value="shared">Shared</SelectItem>
+                <SelectItem value="non-shared">Non-shared</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
 
           {mode === "owner" ? (
             <Select

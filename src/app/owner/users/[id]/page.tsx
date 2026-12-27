@@ -26,10 +26,11 @@ import { EntryDetailsModal } from "@/components/entries/entry-details-modal";
 import { TransactionDetailsModal } from "@/components/transactions/transaction-details-modal";
 import { ExpenseDetailsModal } from "@/components/expenses/expense-details-modal";
 import { cn, paiseToRupeesDisplay } from "@/lib/utils";
-import { formatDateIST, formatDateTimeIST } from "@/lib/date-utils";
+import { formatDateTimeIST } from "@/lib/date-utils";
 import type { UserRow, EntryRow, TransactionRow, ExpenseRow, ServiceRow } from "@/types";
 
 type ActivityTab = "entry" | "transaction" | "expense";
+type FormTypeFilter = "all" | "shared" | "non-shared";
 
 interface EntrySummary {
   totalEntries: number;
@@ -68,7 +69,7 @@ interface TabState<T, S> {
   loading: boolean;
 }
 
-const PAGE_LIMIT = 50;
+const PAGE_LIMIT = 15;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -85,14 +86,23 @@ export default function UserProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [toggling, setToggling] = useState(false);
+  const [loadedTabs, setLoadedTabs] = useState<Record<ActivityTab, boolean>>({
+    entry: false,
+    transaction: false,
+    expense: false,
+  });
 
   const [activeTab, setActiveTab] = useState<ActivityTab>("entry");
+  const [entryFormType, setEntryFormType] = useState<FormTypeFilter>("all");
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [viewingEntry, setViewingEntry] = useState<EntryRow | null>(null);
   const [viewingTransaction, setViewingTransaction] = useState<TransactionRow | null>(null);
   const [viewingExpense, setViewingExpense] = useState<ExpenseRow | null>(null);
+
   const [todayTransactionSummary, setTodayTransactionSummary] = useState<TransactionSummary | null>(null);
+  const [monthTransactionSummary, setMonthTransactionSummary] = useState<TransactionSummary | null>(null);
   const [todayExpenseSummary, setTodayExpenseSummary] = useState<ExpenseSummary | null>(null);
+  const [monthExpenseSummary, setMonthExpenseSummary] = useState<ExpenseSummary | null>(null);
 
   const [entryState, setEntryState] = useState<TabState<EntryRow, EntrySummary>>({
     items: null,
@@ -141,9 +151,19 @@ export default function UserProfilePage() {
   }, [userId]);
 
   const loadEntries = useCallback(
-    (page = 1) => {
+    (page = 1, formType: FormTypeFilter = entryFormType) => {
       setEntryState((prev) => ({ ...prev, loading: true }));
-      fetch(`/api/entries?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`)
+      const sp = new URLSearchParams({
+        userId,
+        period: "today",
+        page: String(page),
+        limit: String(PAGE_LIMIT),
+      });
+      if (formType !== "all") {
+        sp.set("serviceType", formType);
+      }
+
+      fetch(`/api/entries?${sp.toString()}`)
         .then(async (r) => {
           const j = await r.json();
           if (!r.ok) throw new Error(j.error ?? "Failed to load entries.");
@@ -167,37 +187,38 @@ export default function UserProfilePage() {
           }));
         });
     },
-    [userId]
+    [userId, entryFormType]
   );
 
   const loadTransactions = useCallback(
     (page = 1) => {
       setTransactionState((prev) => ({ ...prev, loading: true }));
       Promise.all([
-        fetch(`/api/transactions?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`).then(
-          async (r) => {
-            const j = await r.json();
-            if (!r.ok) throw new Error(j.error ?? "Failed to load transactions.");
-            return j;
-          }
-        ),
-        fetch(`/api/transactions?userId=${userId}&period=today&page=1&limit=1`).then(
+        fetch(
+          `/api/transactions?userId=${userId}&period=today&page=${page}&limit=${PAGE_LIMIT}`
+        ).then(async (r) => {
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error ?? "Failed to load transactions.");
+          return j;
+        }),
+        fetch(`/api/transactions?userId=${userId}&period=month&page=1&limit=1`).then(
           async (r) => {
             if (!r.ok) return null;
             return r.json();
           }
         ),
       ])
-        .then(([j, todayJson]) => {
+        .then(([todayJson, monthJson]) => {
           setTransactionState({
-            items: j.transactions ?? [],
-            total: j.total ?? 0,
-            page: j.page ?? page,
-            totalPages: j.totalPages ?? 1,
-            summary: j.summary ?? null,
+            items: todayJson.transactions ?? [],
+            total: todayJson.total ?? 0,
+            page: todayJson.page ?? page,
+            totalPages: todayJson.totalPages ?? 1,
+            summary: todayJson.summary ?? null,
             loading: false,
           });
-          setTodayTransactionSummary(todayJson?.summary ?? null);
+          setTodayTransactionSummary(todayJson.summary ?? null);
+          setMonthTransactionSummary(monthJson?.summary ?? null);
         })
         .catch(() => {
           setTransactionState((prev) => ({
@@ -214,30 +235,31 @@ export default function UserProfilePage() {
     (page = 1) => {
       setExpenseState((prev) => ({ ...prev, loading: true }));
       Promise.all([
-        fetch(`/api/expenses?userId=${userId}&page=${page}&limit=${PAGE_LIMIT}`).then(
-          async (r) => {
-            const j = await r.json();
-            if (!r.ok) throw new Error(j.error ?? "Failed to load expenses.");
-            return j;
-          }
-        ),
-        fetch(`/api/expenses?userId=${userId}&period=today&page=1&limit=1`).then(
+        fetch(
+          `/api/expenses?userId=${userId}&period=today&page=${page}&limit=${PAGE_LIMIT}`
+        ).then(async (r) => {
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error ?? "Failed to load expenses.");
+          return j;
+        }),
+        fetch(`/api/expenses?userId=${userId}&period=month&page=1&limit=1`).then(
           async (r) => {
             if (!r.ok) return null;
             return r.json();
           }
         ),
       ])
-        .then(([j, todayJson]) => {
+        .then(([todayJson, monthJson]) => {
           setExpenseState({
-            items: j.expenses ?? [],
-            total: j.total ?? 0,
-            page: j.page ?? page,
-            totalPages: j.totalPages ?? 1,
-            summary: j.summary ?? null,
+            items: todayJson.expenses ?? [],
+            total: todayJson.total ?? 0,
+            page: todayJson.page ?? page,
+            totalPages: todayJson.totalPages ?? 1,
+            summary: todayJson.summary ?? null,
             loading: false,
           });
-          setTodayExpenseSummary(todayJson?.summary ?? null);
+          setTodayExpenseSummary(todayJson.summary ?? null);
+          setMonthExpenseSummary(monthJson?.summary ?? null);
         })
         .catch(() => {
           setExpenseState((prev) => ({
@@ -253,13 +275,26 @@ export default function UserProfilePage() {
   useEffect(() => {
     loadUser();
     loadEntries(1);
-    loadTransactions(1);
-    loadExpenses(1);
+    setLoadedTabs({ entry: true, transaction: false, expense: false });
     fetch("/api/services")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((j) => setServices(j.services ?? []))
       .catch(() => { });
-  }, [loadUser, loadEntries, loadTransactions, loadExpenses]);
+  }, [userId]);
+
+  function handleTabChange(nextTab: ActivityTab) {
+    setActiveTab(nextTab);
+    if (loadedTabs[nextTab]) return;
+
+    setLoadedTabs((prev) => ({ ...prev, [nextTab]: true }));
+    if (nextTab === "entry") {
+      loadEntries(1);
+    } else if (nextTab === "transaction") {
+      loadTransactions(1);
+    } else if (nextTab === "expense") {
+      loadExpenses(1);
+    }
+  }
 
   async function handleToggleActive() {
     if (!user) return;
@@ -284,7 +319,31 @@ export default function UserProfilePage() {
     }
   }
 
-  const joinedLabel = user?.createdAt ? formatDateIST(user.createdAt) : "Joining Date";
+  const isPartner = user?.role === "partner";
+
+  const todayOwnerShare = user?.todayOwnerShare ?? 0;
+  const todayOwnerCash = user?.todayOwnerCashShare ?? 0;
+  const todayOwnerUpi = user?.todayOwnerUpiShare ?? 0;
+  const todayExpense = user?.todayExpense ?? 0;
+  const todayCashExpense = user?.todayCashExpense ?? 0;
+  const todayUpiExpense = user?.todayUpiExpense ?? 0;
+  const todayOwnerNet = todayOwnerShare - todayExpense;
+  const todayOwnerCashNet = todayOwnerCash - todayCashExpense;
+  const todayOwnerUpiNet = todayOwnerUpi - todayUpiExpense;
+
+  const monthOwnerShare = user?.thisMonthOwnerShare ?? 0;
+  const monthOwnerCash = user?.thisMonthOwnerCashShare ?? 0;
+  const monthOwnerUpi = user?.thisMonthOwnerUpiShare ?? 0;
+  const monthExpense = user?.thisMonthExpense ?? 0;
+  const monthCashExpense = user?.thisMonthCashExpense ?? 0;
+  const monthUpiExpense = user?.thisMonthUpiExpense ?? 0;
+  const monthOwnerNet = monthOwnerShare - monthExpense;
+  const monthOwnerCashNet = monthOwnerCash - monthCashExpense;
+  const monthOwnerUpiNet = monthOwnerUpi - monthUpiExpense;
+
+  const statGridClass = isPartner
+    ? "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5"
+    : "grid grid-cols-2 gap-3 xl:grid-cols-4";
 
   const tabs: {
     key: ActivityTab;
@@ -339,7 +398,7 @@ export default function UserProfilePage() {
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                onClick={() => setActiveTab(item.key)}
+                onClick={() => handleTabChange(item.key)}
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-3.5 py-1.5 text-xs font-semibold transition-colors",
                   isSelected
@@ -374,9 +433,9 @@ export default function UserProfilePage() {
       ) : !user ? (
         <div className="space-y-4">
           <Skeleton className="h-32 rounded-lg" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-28 rounded-lg" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
           </div>
         </div>
@@ -437,6 +496,12 @@ export default function UserProfilePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href={`/owner/users/${user._id}/all?tab=${activeTab}`}
+                className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary/90"
+              >
+                View All
+              </Link>
               <button
                 type="button"
                 onClick={() => setResetOpen(true)}
@@ -466,69 +531,199 @@ export default function UserProfilePage() {
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div>
                   <h2 className="font-title text-lg font-semibold text-foreground">
-                    All Entries
+                    Today's Entries
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Showing all entries from {joinedLabel} till now
+                    Showing only today's entries (15 per page)
                   </p>
                 </div>
-                <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                  Total: {entryState.total}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Form Type"
+                    value={entryFormType}
+                    onChange={(e) => {
+                      const next = e.target.value as FormTypeFilter;
+                      setEntryFormType(next);
+                      loadEntries(1, next);
+                    }}
+                    className="rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+                  >
+                    <option value="all">All Form Types</option>
+                    <option value="shared">Shared</option>
+                    <option value="non-shared">Non-shared</option>
+                  </select>
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                    Total: {entryState.total}
+                  </span>
+                </div>
               </div>
 
-              {/* All-Time Entry Summary */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Total Entries Amount
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-success tabular-nums">
-                    {paiseToRupeesDisplay(entryState.summary?.totalAmount ?? 0)}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {entryState.summary?.totalEntries ?? 0} total entries
-                  </span>
-                </article>
-
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Cash / UPI Breakdown
-                  </span>
-                  <span className="font-headline text-lg font-bold text-foreground tabular-nums">
-                    {paiseToRupeesDisplay(entryState.summary?.cashAmount ?? 0)} Cash
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    UPI: {paiseToRupeesDisplay(entryState.summary?.upiAmount ?? 0)}
-                  </span>
-                </article>
-
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Today's Collection
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
-                    {paiseToRupeesDisplay(user.todayCollection ?? 0)}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    Month: {paiseToRupeesDisplay(user.thisMonthCollection ?? 0)}
-                  </span>
-                </article>
-
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Owner Share (All-Time)
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-primary tabular-nums">
-                    {paiseToRupeesDisplay(entryState.summary?.ownerShare ?? 0)}
-                  </span>
-                  {user.role !== "worker" && (
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      Partner:{" "}
-                      {paiseToRupeesDisplay(entryState.summary?.partnerShare ?? 0)}
+              {/* This Month's Entry Summary */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  This Month
+                </h3>
+                <div className={statGridClass}>
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Total Collection
                     </span>
+                    <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(user.thisMonthCollection ?? 0)}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {user.thisMonthEntriesCount ?? 0} entries
+                    </span>
+                  </article>
+
+                  {isPartner && (
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Partner Earning
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(user.thisMonthPartnerShare ?? 0)}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(user.thisMonthPartnerCashShare ?? 0)} · U:{" "}
+                        {paiseToRupeesDisplay(user.thisMonthPartnerUpiShare ?? 0)}
+                      </span>
+                    </article>
                   )}
-                </article>
+
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Owner Earning
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(monthOwnerShare)}
+                    </span>
+                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                      C: {paiseToRupeesDisplay(monthOwnerCash)} · U:{" "}
+                      {paiseToRupeesDisplay(monthOwnerUpi)}
+                    </span>
+                  </article>
+
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Expense
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-danger tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(monthExpense)}
+                    </span>
+                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                      C: {paiseToRupeesDisplay(monthCashExpense)} · U:{" "}
+                      {paiseToRupeesDisplay(monthUpiExpense)}
+                    </span>
+                  </article>
+
+                  <article
+                    className={cn(
+                      "glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4",
+                      isPartner ? "col-span-2 sm:col-span-1" : ""
+                    )}
+                  >
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Owner Net
+                    </span>
+                    <span
+                      className={cn(
+                        "truncate font-headline text-lg font-bold tabular-nums sm:text-xl",
+                        monthOwnerNet < 0 ? "text-danger" : "text-success"
+                      )}
+                    >
+                      {paiseToRupeesDisplay(monthOwnerNet)}
+                    </span>
+                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                      C: {paiseToRupeesDisplay(monthOwnerCashNet)} · U:{" "}
+                      {paiseToRupeesDisplay(monthOwnerUpiNet)}
+                    </span>
+                  </article>
+                </div>
+              </div>
+
+              {/* Today's Entry Summary */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Today
+                </h3>
+                <div className={statGridClass}>
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Total Collection
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(user.todayCollection ?? 0)}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {user.todayEntriesCount ?? 0} entries
+                    </span>
+                  </article>
+
+                  {isPartner && (
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Partner Earning
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(user.todayPartnerShare ?? 0)}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(user.todayPartnerCashShare ?? 0)} · U:{" "}
+                        {paiseToRupeesDisplay(user.todayPartnerUpiShare ?? 0)}
+                      </span>
+                    </article>
+                  )}
+
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Owner Earning
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(todayOwnerShare)}
+                    </span>
+                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                      C: {paiseToRupeesDisplay(todayOwnerCash)} · U:{" "}
+                      {paiseToRupeesDisplay(todayOwnerUpi)}
+                    </span>
+                  </article>
+
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Expense
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-danger tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(todayExpense)}
+                    </span>
+                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                      C: {paiseToRupeesDisplay(todayCashExpense)} · U:{" "}
+                      {paiseToRupeesDisplay(todayUpiExpense)}
+                    </span>
+                  </article>
+
+                  <article
+                    className={cn(
+                      "glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4",
+                      isPartner ? "col-span-2 sm:col-span-1" : ""
+                    )}
+                  >
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Owner Net
+                    </span>
+                    <span
+                      className={cn(
+                        "truncate font-headline text-lg font-bold tabular-nums sm:text-xl",
+                        todayOwnerNet < 0 ? "text-danger" : "text-success"
+                      )}
+                    >
+                      {paiseToRupeesDisplay(todayOwnerNet)}
+                    </span>
+                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                      C: {paiseToRupeesDisplay(todayOwnerCashNet)} · U:{" "}
+                      {paiseToRupeesDisplay(todayOwnerUpiNet)}
+                    </span>
+                  </article>
+                </div>
               </div>
 
               <div className="glass-card overflow-hidden">
@@ -540,7 +735,7 @@ export default function UserProfilePage() {
                   </div>
                 ) : entryState.items.length === 0 ? (
                   <p className="py-10 text-center text-sm text-muted-foreground">
-                    No entries from this user yet.
+                    No entries from this user today.
                   </p>
                 ) : (
                   <>
@@ -645,7 +840,7 @@ export default function UserProfilePage() {
                       totalPages={entryState.totalPages}
                       total={entryState.total}
                       loading={entryState.loading}
-                      onPageChange={loadEntries}
+                      onPageChange={(p) => loadEntries(p)}
                     />
                   </>
                 )}
@@ -659,10 +854,10 @@ export default function UserProfilePage() {
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div>
                   <h2 className="font-title text-lg font-semibold text-foreground">
-                    All Transactions
+                    Today's Transactions
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Showing all transactions from {joinedLabel} till now
+                    Showing only today's transactions (15 per page)
                   </p>
                 </div>
                 <span className="text-xs font-medium text-muted-foreground tabular-nums">
@@ -670,139 +865,131 @@ export default function UserProfilePage() {
                 </span>
               </div>
 
-              {/* All-Time Transaction Summary */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Total Transaction Volume
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
-                    {paiseToRupeesDisplay(
-                      transactionState.summary?.totalAmount ?? 0
-                    )}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {transactionState.summary?.totalTransactions ?? 0} total
-                    transactions
-                  </span>
-                </article>
+              {/* This Month's Transaction Summary */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  This Month
+                </h3>
+                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Volume
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(
+                        monthTransactionSummary?.totalAmount ?? 0
+                      )}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {monthTransactionSummary?.totalTransactions ?? 0} txns
+                    </span>
+                  </article>
 
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Total Service Charges
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-success tabular-nums">
-                    {paiseToRupeesDisplay(
-                      transactionState.summary?.totalCharge ?? 0
-                    )}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    Cash:{" "}
-                    {paiseToRupeesDisplay(
-                      transactionState.summary?.cashCharge ?? 0
-                    )}{" "}
-                    · UPI:{" "}
-                    {paiseToRupeesDisplay(
-                      transactionState.summary?.upiCharge ?? 0
-                    )}
-                  </span>
-                </article>
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Charges
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(
+                        monthTransactionSummary?.totalCharge ?? 0
+                      )}
+                    </span>
+                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                      C: {paiseToRupeesDisplay(monthTransactionSummary?.cashCharge ?? 0)}{" "}
+                      · U: {paiseToRupeesDisplay(monthTransactionSummary?.upiCharge ?? 0)}
+                    </span>
+                  </article>
 
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Cash to UPI
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-primary tabular-nums">
-                    {paiseToRupeesDisplay(
-                      transactionState.summary?.cashToUpiAmount ?? 0
-                    )}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {transactionState.summary?.cashToUpiCount ?? 0} transactions
-                  </span>
-                </article>
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Cash to UPI
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(
+                        monthTransactionSummary?.cashToUpiAmount ?? 0
+                      )}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {monthTransactionSummary?.cashToUpiCount ?? 0} txns
+                    </span>
+                  </article>
 
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    PayBingo
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-secondary tabular-nums">
-                    {paiseToRupeesDisplay(
-                      transactionState.summary?.paybingoAmount ?? 0
-                    )}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {transactionState.summary?.paybingoCount ?? 0} transactions
-                  </span>
-                </article>
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      PayBingo
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(
+                        monthTransactionSummary?.paybingoAmount ?? 0
+                      )}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {monthTransactionSummary?.paybingoCount ?? 0} txns
+                    </span>
+                  </article>
+                </div>
               </div>
 
               {/* Today's Transaction Summary */}
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Today&apos;s Stats
+                  Today
                 </h3>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <article className="glass-card flex flex-col gap-1.5 p-5">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Today&apos;s Transaction Volume
+                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Volume
                     </span>
-                    <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
+                    <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
                       {paiseToRupeesDisplay(
                         todayTransactionSummary?.totalAmount ?? 0
                       )}
                     </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {todayTransactionSummary?.totalTransactions ?? 0} transactions today
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {todayTransactionSummary?.totalTransactions ?? 0} txns
                     </span>
                   </article>
 
-                  <article className="glass-card flex flex-col gap-1.5 p-5">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Today&apos;s Service Charges
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Charges
                     </span>
-                    <span className="font-headline text-2xl font-bold text-success tabular-nums">
+                    <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
                       {paiseToRupeesDisplay(
                         todayTransactionSummary?.totalCharge ?? 0
                       )}
                     </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      Cash:{" "}
-                      {paiseToRupeesDisplay(
-                        todayTransactionSummary?.cashCharge ?? 0
-                      )}{" "}
-                      · UPI:{" "}
-                      {paiseToRupeesDisplay(
-                        todayTransactionSummary?.upiCharge ?? 0
-                      )}
+                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                      C: {paiseToRupeesDisplay(todayTransactionSummary?.cashCharge ?? 0)}{" "}
+                      · U: {paiseToRupeesDisplay(todayTransactionSummary?.upiCharge ?? 0)}
                     </span>
                   </article>
 
-                  <article className="glass-card flex flex-col gap-1.5 p-5">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Today&apos;s Cash to UPI
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Cash to UPI
                     </span>
-                    <span className="font-headline text-2xl font-bold text-primary tabular-nums">
+                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
                       {paiseToRupeesDisplay(
                         todayTransactionSummary?.cashToUpiAmount ?? 0
                       )}
                     </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {todayTransactionSummary?.cashToUpiCount ?? 0} transactions today
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {todayTransactionSummary?.cashToUpiCount ?? 0} txns
                     </span>
                   </article>
 
-                  <article className="glass-card flex flex-col gap-1.5 p-5">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Today&apos;s PayBingo
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      PayBingo
                     </span>
-                    <span className="font-headline text-2xl font-bold text-secondary tabular-nums">
+                    <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
                       {paiseToRupeesDisplay(
                         todayTransactionSummary?.paybingoAmount ?? 0
                       )}
                     </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {todayTransactionSummary?.paybingoCount ?? 0} transactions today
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {todayTransactionSummary?.paybingoCount ?? 0} txns
                     </span>
                   </article>
                 </div>
@@ -817,7 +1004,7 @@ export default function UserProfilePage() {
                   </div>
                 ) : transactionState.items.length === 0 ? (
                   <p className="py-10 text-center text-sm text-muted-foreground">
-                    No transactions from this user yet.
+                    No transactions from this user today.
                   </p>
                 ) : (
                   <>
@@ -943,10 +1130,10 @@ export default function UserProfilePage() {
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div>
                   <h2 className="font-title text-lg font-semibold text-foreground">
-                    All Expenses
+                    Today's Expenses
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Showing all expenses from {joinedLabel} till now
+                    Showing only today's expenses (15 per page)
                   </p>
                 </div>
                 <span className="text-xs font-medium text-muted-foreground tabular-nums">
@@ -954,93 +1141,101 @@ export default function UserProfilePage() {
                 </span>
               </div>
 
-              {/* All-Time & Monthly Expense Summary */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Total Expenses (All-Time)
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-danger tabular-nums">
-                    {paiseToRupeesDisplay(expenseState.summary?.totalAmount ?? 0)}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {expenseState.summary?.count ?? 0} total expenses
-                  </span>
-                </article>
+              {/* This Month's Expense Summary */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  This Month
+                </h3>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <article className="glass-card col-span-2 flex min-w-0 flex-col gap-1 p-3.5 sm:col-span-1 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Total
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-warning tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(
+                        monthExpenseSummary?.totalAmount ?? user.thisMonthExpense ?? 0
+                      )}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {monthExpenseSummary?.count ?? 0} expenses
+                    </span>
+                  </article>
 
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Cash / UPI Breakdown (All-Time)
-                  </span>
-                  <span className="font-headline text-lg font-bold text-foreground tabular-nums">
-                    {paiseToRupeesDisplay(expenseState.summary?.cashAmount ?? 0)}{" "}
-                    Cash
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    UPI:{" "}
-                    {paiseToRupeesDisplay(expenseState.summary?.upiAmount ?? 0)}
-                  </span>
-                </article>
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Cash
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(
+                        monthExpenseSummary?.cashAmount ?? user.thisMonthCashExpense ?? 0
+                      )}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Paid cash
+                    </span>
+                  </article>
 
-                <article className="glass-card flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    This Month&apos;s Expenses
-                  </span>
-                  <span className="font-headline text-2xl font-bold text-foreground tabular-nums">
-                    {paiseToRupeesDisplay(user.thisMonthExpense ?? 0)}
-                  </span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    Cash: {paiseToRupeesDisplay(user.thisMonthCashExpense ?? 0)}{" "}
-                    · UPI: {paiseToRupeesDisplay(user.thisMonthUpiExpense ?? 0)}
-                  </span>
-                </article>
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      UPI
+                    </span>
+                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                      {paiseToRupeesDisplay(
+                        monthExpenseSummary?.upiAmount ?? user.thisMonthUpiExpense ?? 0
+                      )}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Paid UPI
+                    </span>
+                  </article>
+                </div>
               </div>
 
               {/* Today's Expense Summary */}
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Today&apos;s Stats
+                  Today
                 </h3>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <article className="glass-card flex flex-col gap-1.5 p-5">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Today&apos;s Total Expenses
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <article className="glass-card col-span-2 flex min-w-0 flex-col gap-1 p-3.5 sm:col-span-1 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Total
                     </span>
-                    <span className="font-headline text-2xl font-bold text-warning tabular-nums">
+                    <span className="truncate font-headline text-lg font-bold text-warning tabular-nums sm:text-xl">
                       {paiseToRupeesDisplay(
                         todayExpenseSummary?.totalAmount ?? user.todayExpense ?? 0
                       )}
                     </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {todayExpenseSummary?.count ?? 0} expenses today
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {todayExpenseSummary?.count ?? 0} expenses
                     </span>
                   </article>
 
-                  <article className="glass-card flex flex-col gap-1.5 p-5">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Today&apos;s Cash Expenses
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      Cash
                     </span>
-                    <span className="font-headline text-2xl font-bold text-success tabular-nums">
+                    <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
                       {paiseToRupeesDisplay(
                         todayExpenseSummary?.cashAmount ?? user.todayCashExpense ?? 0
                       )}
                     </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      Paid in cash today
+                    <span className="text-[11px] text-muted-foreground">
+                      Paid cash
                     </span>
                   </article>
 
-                  <article className="glass-card flex flex-col gap-1.5 p-5">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Today&apos;s UPI Expenses
+                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                      UPI
                     </span>
-                    <span className="font-headline text-2xl font-bold text-primary tabular-nums">
+                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
                       {paiseToRupeesDisplay(
                         todayExpenseSummary?.upiAmount ?? user.todayUpiExpense ?? 0
                       )}
                     </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      Paid via UPI today
+                    <span className="text-[11px] text-muted-foreground">
+                      Paid UPI
                     </span>
                   </article>
                 </div>
@@ -1055,7 +1250,7 @@ export default function UserProfilePage() {
                   </div>
                 ) : expenseState.items.length === 0 ? (
                   <p className="py-10 text-center text-sm text-muted-foreground">
-                    No expenses from this user yet.
+                    No expenses from this user today.
                   </p>
                 ) : (
                   <>

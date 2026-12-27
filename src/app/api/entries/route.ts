@@ -56,6 +56,14 @@ export async function GET(req: NextRequest) {
       filter.paymentMethod = paymentMethod;
     }
 
+    const serviceType = sp.get("serviceType");
+    if (
+      session.role !== "worker" &&
+      (serviceType === "shared" || serviceType === "non-shared")
+    ) {
+      filter.serviceTypeSnapshot = serviceType;
+    }
+
     const search = sp.get("search")?.trim();
     if (search) {
       const safeSearch = escapeRegex(search);
@@ -137,9 +145,9 @@ export async function GET(req: NextRequest) {
     const parsedOffset = parseInt(sp.get("offset") ?? "", 10);
     const page = Math.max(1, Number.isNaN(parsedPage) ? 1 : parsedPage);
     const limit = Math.min(100, Math.max(1, Number.isNaN(parsedLimit) ? 20 : parsedLimit));
-    const skip =!Number.isNaN(parsedOffset) && parsedOffset >= 0
-        ? parsedOffset
-        : (page - 1) * limit;
+    const skip = !Number.isNaN(parsedOffset) && parsedOffset >= 0
+      ? parsedOffset
+      : (page - 1) * limit;
 
     const projection =
       session.role === "worker"

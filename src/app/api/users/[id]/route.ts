@@ -15,7 +15,6 @@ import {
   assertValidObjectId,
 } from "@/lib/permissions";
 
-// GET: Admin only.
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -40,7 +39,23 @@ export async function GET(
     const { start: todayStart, end: todayEnd } = getTodayRangeIST();
     const { start: monthStart, end: monthEnd } = getThisMonthRangeIST();
 
-    const sumGroup = {
+    const entryGroup = {
+      $group: {
+        _id: null,
+        total: { $sum: "$amount" },
+        count: { $sum: 1 },
+        cash: { $sum: { $cond: [{ $eq: ["$paymentMethod", "cash"] }, "$amount", 0] } },
+        upi: { $sum: { $cond: [{ $eq: ["$paymentMethod", "upi"] }, "$amount", 0] } },
+        ownerShare: { $sum: "$ownerShare" },
+        ownerCashShare: { $sum: { $cond: [{ $eq: ["$paymentMethod", "cash"] }, "$ownerShare", 0] } },
+        ownerUpiShare: { $sum: { $cond: [{ $eq: ["$paymentMethod", "upi"] }, "$ownerShare", 0] } },
+        partnerShare: { $sum: "$partnerShare" },
+        partnerCashShare: { $sum: { $cond: [{ $eq: ["$paymentMethod", "cash"] }, "$partnerShare", 0] } },
+        partnerUpiShare: { $sum: { $cond: [{ $eq: ["$paymentMethod", "upi"] }, "$partnerShare", 0] } },
+      },
+    };
+
+    const expenseGroup = {
       $group: {
         _id: null,
         total: { $sum: "$amount" },
@@ -48,6 +63,7 @@ export async function GET(
         upi: { $sum: { $cond: [{ $eq: ["$paymentMethod", "upi"] }, "$amount", 0] } },
       },
     };
+
     const [shop, entryFacetRes, expenseFacetRes] = await Promise.all([
       Shop.findById(user.shopId).select("shopName").lean(),
       Entry.aggregate([
@@ -60,8 +76,8 @@ export async function GET(
         },
         {
           $facet: {
-            today: [{ $match: { createdAt: { $gte: todayStart, $lt: todayEnd } } }, sumGroup],
-            month: [sumGroup],
+            today: [{ $match: { createdAt: { $gte: todayStart, $lt: todayEnd } } }, entryGroup],
+            month: [entryGroup],
           },
         },
       ]),
@@ -75,38 +91,62 @@ export async function GET(
         },
         {
           $facet: {
-            today: [{ $match: { createdAt: { $gte: todayStart, $lt: todayEnd } } }, sumGroup],
-            month: [sumGroup],
+            today: [{ $match: { createdAt: { $gte: todayStart, $lt: todayEnd } } }, expenseGroup],
+            month: [expenseGroup],
           },
         },
       ]),
     ]);
 
-    const todayAgg: { total: number; cash: number; upi: number }[] =
-      entryFacetRes[0]?.today ?? [];
-    const monthAgg: { total: number; cash: number; upi: number }[] =
-      entryFacetRes[0]?.month ?? [];
-    const todayExpenseAgg: { total: number; cash: number; upi: number }[] =
-      expenseFacetRes[0]?.today ?? [];
-    const monthExpenseAgg: { total: number; cash: number; upi: number }[] =
-      expenseFacetRes[0]?.month ?? [];
+    type EntryAggRow = {
+      total: number;
+      count: number;
+      cash: number;
+      upi: number;
+      ownerShare: number;
+      ownerCashShare: number;
+      ownerUpiShare: number;
+      partnerShare: number;
+      partnerCashShare: number;
+      partnerUpiShare: number;
+    };
+    type ExpenseAggRow = { total: number; cash: number; upi: number };
+
+    const todayAgg: EntryAggRow | undefined = entryFacetRes[0]?.today?.[0];
+    const monthAgg: EntryAggRow | undefined = entryFacetRes[0]?.month?.[0];
+    const todayExpenseAgg: ExpenseAggRow | undefined = expenseFacetRes[0]?.today?.[0];
+    const monthExpenseAgg: ExpenseAggRow | undefined = expenseFacetRes[0]?.month?.[0];
 
     return NextResponse.json({
       user: {
         ...user,
         shopName: shop?.shopName ?? "—",
-        todayCollection: todayAgg[0]?.total ?? 0,
-        todayCashCollection: todayAgg[0]?.cash ?? 0,
-        todayUpiCollection: todayAgg[0]?.upi ?? 0,
-        thisMonthCollection: monthAgg[0]?.total ?? 0,
-        thisMonthCashCollection: monthAgg[0]?.cash ?? 0,
-        thisMonthUpiCollection: monthAgg[0]?.upi ?? 0,
-        thisMonthExpense: monthExpenseAgg[0]?.total ?? 0,
-        todayExpense: todayExpenseAgg[0]?.total ?? 0,
-        todayCashExpense: todayExpenseAgg[0]?.cash ?? 0,
-        todayUpiExpense: todayExpenseAgg[0]?.upi ?? 0,
-        thisMonthCashExpense: monthExpenseAgg[0]?.cash ?? 0,
-        thisMonthUpiExpense: monthExpenseAgg[0]?.upi ?? 0,
+        todayCollection: todayAgg?.total ?? 0,
+        todayEntriesCount: todayAgg?.count ?? 0,
+        todayCashCollection: todayAgg?.cash ?? 0,
+        todayUpiCollection: todayAgg?.upi ?? 0,
+        todayOwnerShare: todayAgg?.ownerShare ?? 0,
+        todayOwnerCashShare: todayAgg?.ownerCashShare ?? 0,
+        todayOwnerUpiShare: todayAgg?.ownerUpiShare ?? 0,
+        todayPartnerShare: todayAgg?.partnerShare ?? 0,
+        todayPartnerCashShare: todayAgg?.partnerCashShare ?? 0,
+        todayPartnerUpiShare: todayAgg?.partnerUpiShare ?? 0,
+        thisMonthCollection: monthAgg?.total ?? 0,
+        thisMonthEntriesCount: monthAgg?.count ?? 0,
+        thisMonthCashCollection: monthAgg?.cash ?? 0,
+        thisMonthUpiCollection: monthAgg?.upi ?? 0,
+        thisMonthOwnerShare: monthAgg?.ownerShare ?? 0,
+        thisMonthOwnerCashShare: monthAgg?.ownerCashShare ?? 0,
+        thisMonthOwnerUpiShare: monthAgg?.ownerUpiShare ?? 0,
+        thisMonthPartnerShare: monthAgg?.partnerShare ?? 0,
+        thisMonthPartnerCashShare: monthAgg?.partnerCashShare ?? 0,
+        thisMonthPartnerUpiShare: monthAgg?.partnerUpiShare ?? 0,
+        thisMonthExpense: monthExpenseAgg?.total ?? 0,
+        todayExpense: todayExpenseAgg?.total ?? 0,
+        todayCashExpense: todayExpenseAgg?.cash ?? 0,
+        todayUpiExpense: todayExpenseAgg?.upi ?? 0,
+        thisMonthCashExpense: monthExpenseAgg?.cash ?? 0,
+        thisMonthUpiExpense: monthExpenseAgg?.upi ?? 0,
       },
     });
   } catch (err) {
@@ -114,7 +154,6 @@ export async function GET(
   }
 }
 
-// PATCH: Admin only - update partner or worker.
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
