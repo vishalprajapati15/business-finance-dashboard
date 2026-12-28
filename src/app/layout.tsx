@@ -25,9 +25,9 @@ const splineSansMono = Spline_Sans_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BizManage — Business & User Management Dashboard",
+  title: "ByteBahi - Business & User Management Dashboard",
   description:
-    "Track daily Cash & UPI collections, partner revenue shares, transactions, and shop expenses with BizManage.",
+    "Track daily Cash & UPI collections, partner revenue shares, transactions, and shop expenses with ByteBahi.",
 };
 export default function RootLayout({
   children,
@@ -37,6 +37,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`dark ${archivo.variable} ${commissioner.variable} ${splineSansMono.variable}`}
     >
       <body className="font-body antialiased">

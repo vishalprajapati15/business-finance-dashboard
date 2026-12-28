@@ -71,7 +71,7 @@ export function LoginForm() {
     <Card className="p-2">
       <CardHeader className="space-y-1.5">
         <CardTitle className="font-headline text-2xl font-semibold text-on-surface">
-          Sign in to BizManage
+          Sign in to ByteBahi
         </CardTitle>
         <CardDescription>
           Access your role-specific dashboard and daily records.

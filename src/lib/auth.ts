@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { UserRole } from "@/models/User";
 
-export const SESSION_COOKIE_NAME = "cafe_session";
+export const SESSION_COOKIE_NAME = "bytebahi_session";
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 12;
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
-const SESSION_COOKIE_NAME = "cafe_session";
+const SESSION_COOKIE_NAME = "bytebahi_session";
 
 const ROLE_PREFIX: Record<string, string> = {
   owner: "/owner",

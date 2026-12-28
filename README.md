@@ -1,4 +1,4 @@
-# Cafe Financial & Service Management Dashboard
+# ByteBahi — Business & User Management Dashboard
 
 A full-stack, production-ready financial management dashboard for a cyber cafe / digital
 service center, built with Next.js 14 (App Router), TypeScript, Tailwind CSS, shadcn/ui-style

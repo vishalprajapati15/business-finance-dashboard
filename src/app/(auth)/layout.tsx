@@ -25,7 +25,7 @@ export default async function AuthLayout({
             <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl shadow-glow">
               <Image
                 src="/logo_full.png"
-                alt="BizManage logo"
+                alt="ByteBahi logo"
                 width={40}
                 height={40}
                 priority
@@ -35,7 +35,7 @@ export default async function AuthLayout({
           </div>
           <div>
             <p className="font-title text-base font-semibold tracking-tight text-on-surface">
-              BizManage
+              ByteBahi
             </p>
             <p className="font-body text-xs text-muted-text">
               Business & User Management Dashboard
@@ -49,7 +49,7 @@ export default async function AuthLayout({
               All-in-One Shop Finance Platform
             </span>
             <h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-on-background">
-              Run your business smarter with BizManage.
+              Run your business smarter with ByteBahi.
             </h1>
             <p className="font-body text-sm leading-relaxed text-muted-text">
               Track daily Cash & UPI collections, automate partner revenue
@@ -94,14 +94,14 @@ export default async function AuthLayout({
               aria-hidden="true"
             >
               <defs>
-                <linearGradient id="bizManageTrend" x1="0" y1="0" x2="360" y2="0">
+                <linearGradient id="bytebahiTrend" x1="0" y1="0" x2="360" y2="0">
                   <stop offset="0%" stopColor="#6366F1" />
                   <stop offset="100%" stopColor="#06B6D4" />
                 </linearGradient>
               </defs>
               <path
                 d="M8 46 C 65 40, 95 28, 150 30 C 205 32, 235 16, 290 18 C 318 19, 338 12, 352 10"
-                stroke="url(#bizManageTrend)"
+                stroke="url(#bytebahiTrend)"
                 strokeWidth="3"
                 strokeLinecap="round"
               />
@@ -112,7 +112,7 @@ export default async function AuthLayout({
         </div>
 
         <div className="relative z-10 flex items-center justify-between text-xs text-muted-text">
-          <span>© {new Date().getFullYear()} BizManage · Business & User Management Dashboard</span>
+          <span>© {new Date().getFullYear()} ByteBahi · Business & User Management Dashboard</span>
         </div>
       </aside>
 
@@ -128,7 +128,7 @@ export default async function AuthLayout({
           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg shadow-glow">
             <Image
               src="/logo_full.png"
-              alt="BizManage logo"
+              alt="ByteBahi logo"
               width={36}
               height={36}
               priority
@@ -137,7 +137,7 @@ export default async function AuthLayout({
           </div>
           <div>
             <p className="font-title text-base font-semibold leading-tight text-on-surface">
-              BizManage
+              ByteBahi
             </p>
             <p className="font-body text-[11px] text-muted-text">
               Smart Business & User Management Dashboard

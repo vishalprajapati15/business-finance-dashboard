@@ -108,7 +108,7 @@ export function DashboardShell({
           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg shadow-glow">
             <Image
               src="/logo_full.png"
-              alt="BizManage logo"
+              alt="ByteBahi logo"
               width={36}
               height={36}
               priority
@@ -117,7 +117,7 @@ export function DashboardShell({
           </div>
           <div className="min-w-0">
             <p className="truncate font-title text-sm font-semibold text-on-surface">
-              {shopName ?? "BizManage"}
+              {shopName ?? "ByteBahi"}
             </p>
             <p className="font-body text-xs text-muted-text">
               {ROLE_LABEL[role]} panel
@@ -154,7 +154,7 @@ export function DashboardShell({
                   <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg shadow-glow">
                     <Image
                       src="/logo_full.png"
-                      alt="BizManage logo"
+                      alt="ByteBahi logo"
                       width={36}
                       height={36}
                       priority
@@ -163,7 +163,7 @@ export function DashboardShell({
                   </div>
                   <div className="min-w-0">
                     <p className="truncate font-title text-sm font-semibold text-on-surface">
-                      {shopName ?? "BizManage"}
+                      {shopName ?? "ByteBahi"}
                     </p>
                     <p className="font-body text-xs text-muted-text">
                       {ROLE_LABEL[role]} panel
