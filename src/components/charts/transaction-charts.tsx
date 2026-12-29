@@ -18,8 +18,8 @@ import {
 import { format } from "date-fns";
 
 const TOOLTIP_STYLE = {
-  background: "#121A2B",
-  border: "1px solid rgba(148,163,184,0.16)",
+  background: "#0C1530",
+  border: "1px solid rgba(122,152,224,0.22)",
   borderRadius: 8,
 };
 
@@ -70,9 +70,9 @@ export function DailyTransactionVolumeChart({ data }: { data: DailyVolumePoint[]
   return (
     <ResponsiveContainer width="100%" height={270}>
       <BarChart data={formatted} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-        <CartesianGrid stroke="rgba(148,163,184,0.1)" vertical={false} />
-        <XAxis dataKey="label" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-        <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} width={56} />
+        <CartesianGrid stroke="rgba(122,152,224,0.12)" vertical={false} />
+        <XAxis dataKey="label" stroke="#96A6C8" fontSize={12} tickLine={false} axisLine={false} />
+        <YAxis stroke="#96A6C8" fontSize={12} tickLine={false} axisLine={false} width={56} />
         <Tooltip
           contentStyle={TOOLTIP_STYLE}
           labelStyle={{ color: "#F8FAFC" }}
@@ -81,9 +81,9 @@ export function DailyTransactionVolumeChart({ data }: { data: DailyVolumePoint[]
             String(name),
           ]}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: "#94A3B8" }} />
-        <Bar dataKey="Cash to UPI" fill="#6366F1" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="PayBingo" fill="#06B6D4" radius={[4, 4, 0, 0]} />
+        <Legend wrapperStyle={{ fontSize: 12, color: "#96A6C8" }} />
+        <Bar dataKey="Cash to UPI" fill="#4576E8" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="PayBingo" fill="#38BDF8" radius={[4, 4, 0, 0]} />
         <Bar dataKey="Charges" fill="#10B981" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
@@ -105,9 +105,9 @@ export function MonthlyTransactionTrendChart({
   return (
     <ResponsiveContainer width="100%" height={270}>
       <LineChart data={formatted} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-        <CartesianGrid stroke="rgba(148,163,184,0.1)" vertical={false} />
-        <XAxis dataKey="label" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-        <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} width={56} />
+        <CartesianGrid stroke="rgba(122,152,224,0.12)" vertical={false} />
+        <XAxis dataKey="label" stroke="#96A6C8" fontSize={12} tickLine={false} axisLine={false} />
+        <YAxis stroke="#96A6C8" fontSize={12} tickLine={false} axisLine={false} width={56} />
         <Tooltip
           contentStyle={TOOLTIP_STYLE}
           labelStyle={{ color: "#F8FAFC" }}
@@ -116,13 +116,13 @@ export function MonthlyTransactionTrendChart({
             String(name),
           ]}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: "#94A3B8" }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: "#96A6C8" }} />
         <Line
           type="monotone"
           dataKey="Total Charges"
-          stroke="#6366F1"
+          stroke="#4576E8"
           strokeWidth={2.5}
-          dot={{ r: 3, fill: "#6366F1" }}
+          dot={{ r: 3, fill: "#4576E8" }}
         />
         <Line
           type="monotone"
@@ -134,9 +134,9 @@ export function MonthlyTransactionTrendChart({
         <Line
           type="monotone"
           dataKey="UPI Charges"
-          stroke="#06B6D4"
+          stroke="#38BDF8"
           strokeWidth={2}
-          dot={{ r: 2.5, fill: "#06B6D4" }}
+          dot={{ r: 2.5, fill: "#38BDF8" }}
         />
       </LineChart>
     </ResponsiveContainer>
@@ -175,7 +175,7 @@ export function TransactionTypePieChart({ data }: { data: TypeDistributionPoint[
           {formatted.map((entry) => (
             <Cell
               key={entry.name}
-              fill={entry.name === "Cash to UPI" ? "#6366F1" : "#06B6D4"}
+              fill={entry.name === "Cash to UPI" ? "#4576E8" : "#38BDF8"}
             />
           ))}
         </Pie>
@@ -190,7 +190,7 @@ export function TransactionTypePieChart({ data }: { data: TypeDistributionPoint[
             ];
           }}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: "#94A3B8" }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: "#96A6C8" }} />
       </PieChart>
     </ResponsiveContainer>
   );
@@ -228,7 +228,7 @@ export function ChargeMethodPieChart({ data }: { data: ChargeMethodSplitPoint[] 
           {formatted.map((entry) => (
             <Cell
               key={entry.name}
-              fill={entry.name === "Cash" ? "#10B981" : "#6366F1"}
+              fill={entry.name === "Cash" ? "#10B981" : "#4576E8"}
             />
           ))}
         </Pie>
@@ -243,7 +243,7 @@ export function ChargeMethodPieChart({ data }: { data: ChargeMethodSplitPoint[] 
             ];
           }}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: "#94A3B8" }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: "#96A6C8" }} />
       </PieChart>
     </ResponsiveContainer>
   );

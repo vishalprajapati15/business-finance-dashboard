@@ -2,6 +2,27 @@ import mongoose, { Schema, type Document, type Model } from "mongoose";
 
 export type DailySummarySource = "cron" | "manual";
 
+export interface ISummaryReport {
+  reportId: string;
+  type: "DS" | "PE";
+  userId: mongoose.Types.ObjectId;
+  userName: string;
+  shopName: string;
+  generatedAt: string;
+  emailedTo: string;
+  emailStatus: "sent" | "failed";
+  emailError?: string;
+  totalRevenue?: number;
+  totalMyShare?: number;
+  sharedEntries?: {
+    formName: string;
+    serviceName: string;
+    ownerShare: number;
+    partnerShare: number;
+    amount: number;
+  }[];
+}
+
 export interface IDailyShopSummary extends Document {
   _id: mongoose.Types.ObjectId;
   shopId: mongoose.Types.ObjectId;
@@ -9,13 +30,13 @@ export interface IDailyShopSummary extends Document {
   periodStart: Date;
   periodEnd: Date;
 
-  totalAmount: number; 
+  totalAmount: number;
   totalCash: number;
   totalUpi: number;
 
-  netAmount: number; 
-  netCash: number; 
-  netUpi: number; 
+  netAmount: number;
+  netCash: number;
+  netUpi: number;
 
   totalExpense: number;
   cashExpense: number;
@@ -23,15 +44,45 @@ export interface IDailyShopSummary extends Document {
 
   totalCashToUpiAmount: number;
   totalPaybingoAmount: number;
-  totalTransactionCharge: number; 
+  totalTransactionCharge: number;
   totalTransactionChargeCash: number;
   totalTransactionChargeUpi: number;
 
   snapshotAt: Date;
   source: DailySummarySource;
+  reports: ISummaryReport[];
   createdAt: Date;
   updatedAt: Date;
 }
+
+const SharedEntrySchema = new Schema(
+  {
+    formName: String,
+    serviceName: String,
+    ownerShare: Number,
+    partnerShare: Number,
+    amount: Number,
+  },
+  { _id: false }
+);
+
+const ReportSchema = new Schema<ISummaryReport>(
+  {
+    reportId: { type: String, required: true },
+    type: { type: String, enum: ["DS", "PE"], required: true },
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    userName: { type: String, required: true },
+    shopName: { type: String, required: true },
+    generatedAt: { type: String, required: true },
+    emailedTo: { type: String, required: true },
+    emailStatus: { type: String, enum: ["sent", "failed"], required: true },
+    emailError: String,
+    totalRevenue: Number,
+    totalMyShare: Number,
+    sharedEntries: { type: [SharedEntrySchema], default: undefined },
+  },
+  { _id: false }
+);
 
 const DailyShopSummarySchema = new Schema<IDailyShopSummary>(
   {
@@ -64,6 +115,7 @@ const DailyShopSummarySchema = new Schema<IDailyShopSummary>(
 
     snapshotAt: { type: Date, required: true, default: () => new Date() },
     source: { type: String, enum: ["cron", "manual"], required: true, default: "cron" },
+    reports: { type: [ReportSchema], default: [] },
   },
   { timestamps: true }
 );

@@ -186,7 +186,7 @@ export default function OwnerReportsPage() {
                 ) : (
                   <RevenueBarChart
                     data={data.serviceWise.map((s) => ({ label: s.service, total: s.total }))}
-                    color="#06B6D4"
+                    color="#38BDF8"
                   />
                 )}
               </CardContent>
@@ -201,7 +201,7 @@ export default function OwnerReportsPage() {
                 ) : (
                   <RevenueBarChart
                     data={data.partnerWise.map((p) => ({ label: p.partner, total: p.total }))}
-                    color="#6366F1"
+                    color="#4576E8"
                   />
                 )}
               </CardContent>

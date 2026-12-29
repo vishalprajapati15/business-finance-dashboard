@@ -213,6 +213,7 @@ export async function GET(req: NextRequest) {
         totalTransactionChargeUpi: doc.totalTransactionChargeUpi,
         snapshotAt: doc.snapshotAt,
         source: doc.source,
+        reports: doc.reports ?? [],
       })),
     });
   } catch (err) {

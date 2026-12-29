@@ -4,9 +4,11 @@ import Expense from "@/models/Expense";
 import Transaction from "@/models/Transaction";
 import Shop from "@/models/Shop";
 import User from "@/models/User";
+import { buildReportMeta } from "@/lib/reports/report-meta";
 import DailyShopSummary, {
   type DailySummarySource,
   type IDailyShopSummary,
+  type ISummaryReport,
 } from "@/models/daily-shop-summary";
 import { sendOwnerDailySummaryEmail } from "@/lib/emails/owner-daily-summary-email";
 import { sendPartnerDailyEarningsEmail } from "@/lib/emails/partner-daily-earnings-email";
@@ -200,6 +202,35 @@ export interface BatchSummaryResult {
   emails?: EmailDispatchResult;
 }
 
+async function sendAndRecord(
+  summaryId: mongoose.Types.ObjectId,
+  report: Omit<ISummaryReport, "emailStatus" | "emailError">,
+  send: () => Promise<void>
+): Promise<void> {
+  let failure: unknown;
+  try {
+    await send();
+  } catch (err) {
+    failure = err;
+  }
+
+  const record: ISummaryReport = {
+    ...report,
+    emailStatus: failure ? "failed" : "sent",
+    ...(failure ? { emailError: failure instanceof Error ? failure.message : String(failure) } : {}),
+  };
+
+  try {
+    // Replace the old record when the same date is run again
+    await DailyShopSummary.updateOne({ _id: summaryId }, { $pull: { reports: { reportId: record.reportId } } });
+    await DailyShopSummary.updateOne({ _id: summaryId }, { $push: { reports: record } });
+  } catch (err) {
+    console.error("Failed to save report record:", err);
+  }
+
+  if (failure) throw failure;
+}
+
 async function sendDailyEmailsForShop(params: {
   shopId: mongoose.Types.ObjectId;
   shopName: string;
@@ -212,31 +243,43 @@ async function sendDailyEmailsForShop(params: {
 
   // 1) Generate PDF & send email for each active OWNER in this shop
   try {
-    const owners = await User.find({
-      shopId,
-      role: "owner",
-      isActive: true,
-    })
+    const owners = await User.find({ shopId, role: "owner", isActive: true })
       .select("_id name email")
       .lean();
 
     for (const owner of owners) {
       try {
+        const meta = buildReportMeta({ type: "DS", shopName, dateKey, ownerKey: `${shopId}:${owner._id}` });
         const ownerPdf = await generateOwnerDailySummaryPdfBuffer({
           shopName,
           ownerName: owner.name,
           dateKey,
           summary,
+          meta,
         });
 
-        await sendOwnerDailySummaryEmail({
-          to: recipientEmail,
-          ownerName: owner.name,
-          shopName,
-          dateKey,
-          summary,
-          pdfBuffer: ownerPdf,
-        });
+        await sendAndRecord(
+          summary._id,
+          {
+            reportId: meta.reportId,
+            type: "DS",
+            userId: owner._id,
+            userName: owner.name,
+            shopName,
+            generatedAt: meta.generatedAt,
+            emailedTo: recipientEmail,
+          },
+          () =>
+            sendOwnerDailySummaryEmail({
+              to: recipientEmail,
+              ownerName: owner.name,
+              shopName,
+              dateKey,
+              summary,
+              pdfBuffer: ownerPdf,
+              meta,
+            })
+        );
         result.sent += 1;
       } catch (err) {
         result.failed.push({
@@ -262,11 +305,7 @@ async function sendDailyEmailsForShop(params: {
   // 2) Generate PDF & send email for each active PARTNER in this shop
   try {
     const { start: periodStart, end: periodEnd } = getCustomRangeIST(dateKey, dateKey);
-    const partners = await User.find({
-      shopId,
-      role: "partner",
-      isActive: true,
-    })
+    const partners = await User.find({ shopId, role: "partner", isActive: true })
       .select("_id name email")
       .lean();
 
@@ -295,6 +334,7 @@ async function sendDailyEmailsForShop(params: {
             amount: e.amount,
           }));
 
+        const meta = buildReportMeta({ type: "PE", shopName, dateKey, ownerKey: `${shopId}:${partner._id}` });
         const partnerPdf = await generatePartnerDailyEarningsPdfBuffer({
           shopName,
           partnerName: partner.name,
@@ -302,18 +342,36 @@ async function sendDailyEmailsForShop(params: {
           totalRevenue,
           totalMyShare,
           sharedEntries,
+          meta,
         });
 
-        await sendPartnerDailyEarningsEmail({
-          to: recipientEmail,
-          partnerName: partner.name,
-          shopName,
-          dateKey,
-          totalRevenue,
-          totalMyShare,
-          sharedEntriesCount: sharedEntries.length,
-          pdfBuffer: partnerPdf,
-        });
+        await sendAndRecord(
+          summary._id,
+          {
+            reportId: meta.reportId,
+            type: "PE",
+            userId: partner._id,
+            userName: partner.name,
+            shopName,
+            generatedAt: meta.generatedAt,
+            emailedTo: recipientEmail,
+            totalRevenue,
+            totalMyShare,
+            sharedEntries,
+          },
+          () =>
+            sendPartnerDailyEarningsEmail({
+              to: recipientEmail,
+              partnerName: partner.name,
+              shopName,
+              dateKey,
+              totalRevenue,
+              totalMyShare,
+              sharedEntriesCount: sharedEntries.length,
+              pdfBuffer: partnerPdf,
+              meta,
+            })
+        );
         result.sent += 1;
       } catch (err) {
         result.failed.push({
@@ -354,12 +412,7 @@ export async function generateDailySummariesForAllShops(
         startedAt: new Date(),
       });
     } catch (err: unknown) {
-      if (
-        typeof err === "object" &&
-        err !== null &&
-        "code" in err &&
-        err.code === 11000
-      ) {
+      if (typeof err === "object" && err !== null && "code" in err && err.code === 11000) {
         return {
           dateKey,
           skipped: true,
@@ -384,6 +437,9 @@ export async function generateDailySummariesForAllShops(
 
   try {
     await mongoSession.withTransaction(async () => {
+      // The transaction can be retried, so start with an empty list each time
+      generatedSnapshots.length = 0;
+
       const shops = await Shop.find({})
         .select("_id shopName")
         .session(mongoSession)
@@ -392,28 +448,14 @@ export async function generateDailySummariesForAllShops(
       totalShops = shops.length;
 
       for (const shop of shops) {
-        const summary = await generateDailyShopSummary(
-          shop._id,
-          dateKey,
-          source,
-          mongoSession
-        );
-        generatedSnapshots.push({
-          shopId: shop._id,
-          shopName: shop.shopName,
-          summary,
-        });
+        const summary = await generateDailyShopSummary(shop._id, dateKey, source, mongoSession);
+        generatedSnapshots.push({ shopId: shop._id, shopName: shop.shopName, summary });
       }
 
       if (source === "cron") {
         await CronJobRun.updateOne(
           { jobName: JOB_NAME, dateKey },
-          {
-            $set: {
-              status: "completed",
-              finishedAt: new Date(),
-            },
-          },
+          { $set: { status: "completed", finishedAt: new Date() } },
           { session: mongoSession }
         );
       }

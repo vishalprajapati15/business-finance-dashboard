@@ -18,12 +18,12 @@ import {
 import { format } from "date-fns";
 
 const TOOLTIP_STYLE = {
-  background: "#121A2B",
-  border: "1px solid rgba(148,163,184,0.16)",
+  background: "#0C1530",
+  border: "1px solid rgba(122,152,224,0.22)",
   borderRadius: 8,
 };
 
-const PIE_COLORS = ["#10B981", "#6366F1", "#06B6D4", "#F59E0B", "#EF4444"];
+const PIE_COLORS = ["#10B981", "#4576E8", "#38BDF8", "#F59E0B", "#EF4444"];
 
 export interface DailyEntryCollectionPoint {
   date: string;
@@ -69,17 +69,17 @@ export function DailyEntryCollectionChart({ data }: { data: DailyEntryCollection
   return (
     <ResponsiveContainer width="100%" height={270}>
       <BarChart data={formatted} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-        <CartesianGrid stroke="rgba(148,163,184,0.1)" vertical={false} />
-        <XAxis dataKey="label" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-        <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} width={52} />
+        <CartesianGrid stroke="rgba(122,152,224,0.12)" vertical={false} />
+        <XAxis dataKey="label" stroke="#96A6C8" fontSize={12} tickLine={false} axisLine={false} />
+        <YAxis stroke="#96A6C8" fontSize={12} tickLine={false} axisLine={false} width={52} />
         <Tooltip
           contentStyle={TOOLTIP_STYLE}
           labelStyle={{ color: "#F8FAFC" }}
           formatter={(value, name) => [`₹${Number(value ?? 0).toLocaleString("en-IN")}`, String(name)]}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: "#94A3B8" }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: "#96A6C8" }} />
         <Bar dataKey="Cash" fill="#10B981" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="UPI" fill="#6366F1" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="UPI" fill="#4576E8" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -96,18 +96,18 @@ export function MonthlyEntryTrendChart({ data }: { data: MonthlyEntryTrendPoint[
   return (
     <ResponsiveContainer width="100%" height={270}>
       <LineChart data={formatted} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-        <CartesianGrid stroke="rgba(148,163,184,0.1)" vertical={false} />
-        <XAxis dataKey="label" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-        <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} width={52} />
+        <CartesianGrid stroke="rgba(122,152,224,0.12)" vertical={false} />
+        <XAxis dataKey="label" stroke="#96A6C8" fontSize={12} tickLine={false} axisLine={false} />
+        <YAxis stroke="#96A6C8" fontSize={12} tickLine={false} axisLine={false} width={52} />
         <Tooltip
           contentStyle={TOOLTIP_STYLE}
           labelStyle={{ color: "#F8FAFC" }}
           formatter={(value, name) => [`₹${Number(value ?? 0).toLocaleString("en-IN")}`, String(name)]}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: "#94A3B8" }} />
-        <Line type="monotone" dataKey="Total" stroke="#6366F1" strokeWidth={2.5} dot={{ r: 3, fill: "#6366F1" }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: "#96A6C8" }} />
+        <Line type="monotone" dataKey="Total" stroke="#4576E8" strokeWidth={2.5} dot={{ r: 3, fill: "#4576E8" }} />
         <Line type="monotone" dataKey="Cash" stroke="#10B981" strokeWidth={2} dot={{ r: 2.5, fill: "#10B981" }} />
-        <Line type="monotone" dataKey="UPI" stroke="#06B6D4" strokeWidth={2} dot={{ r: 2.5, fill: "#06B6D4" }} />
+        <Line type="monotone" dataKey="UPI" stroke="#38BDF8" strokeWidth={2} dot={{ r: 2.5, fill: "#38BDF8" }} />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -151,7 +151,7 @@ export function EntryPaymentPieChart({ data }: { data: EntryPaymentSplitPoint[] 
           labelStyle={{ color: "#F8FAFC" }}
           formatter={(value, name) => [`₹${Number(value ?? 0).toLocaleString("en-IN")}`, String(name)]}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: "#94A3B8" }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: "#96A6C8" }} />
       </PieChart>
     </ResponsiveContainer>
   );
@@ -174,10 +174,10 @@ export function EntryServiceBarChart({ data }: { data: EntryServiceBreakdownPoin
   return (
     <ResponsiveContainer width="100%" height={270}>
       <BarChart data={formatted} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
-        <CartesianGrid stroke="rgba(148,163,184,0.1)" vertical={false} />
+        <CartesianGrid stroke="rgba(122,152,224,0.12)" vertical={false} />
         <XAxis
           dataKey="name"
-          stroke="#94A3B8"
+          stroke="#96A6C8"
           fontSize={11}
           tickLine={false}
           axisLine={false}
@@ -185,13 +185,13 @@ export function EntryServiceBarChart({ data }: { data: EntryServiceBreakdownPoin
           angle={-15}
           textAnchor="end"
         />
-        <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} width={52} />
+        <YAxis stroke="#96A6C8" fontSize={12} tickLine={false} axisLine={false} width={52} />
         <Tooltip
           contentStyle={TOOLTIP_STYLE}
           labelStyle={{ color: "#F8FAFC" }}
           formatter={(value) => [`₹${Number(value ?? 0).toLocaleString("en-IN")}`, "Collection"]}
         />
-        <Bar dataKey="Amount" fill="#06B6D4" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="Amount" fill="#38BDF8" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { NAV_LINKS } from "@/data/landing-data";
+import { BrandName } from "@/components/shared/brand-name";
 
 export function LandingFooter() {
     return (
@@ -19,7 +20,7 @@ export function LandingFooter() {
                                 />
                             </div>
                             <span className="font-title text-base font-bold text-on-surface">
-                                ByteBahi
+                                <BrandName />
                             </span>
                         </div>
                         <p className="font-body text-sm leading-relaxed text-muted-text">

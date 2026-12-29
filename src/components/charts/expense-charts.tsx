@@ -18,12 +18,12 @@ import {
 import { format } from "date-fns";
 
 const TOOLTIP_STYLE = {
-  background: "#151F30",
-  border: "1px solid #3B4C6B",
+  background: "#0C1530",
+  border: "1px solid #27396B",
   borderRadius: 8,
 };
 
-const PIE_COLORS = ["#10B981", "#22D3EE", "#8B5CF6", "#FB923C", "#F87171"];
+const PIE_COLORS = ["#10B981", "#38BDF8", "#8B5CF6", "#FB923C", "#F87171"];
 
 export interface DailyComparisonPoint {
   date: string;
@@ -78,16 +78,16 @@ export function DailyRevenueExpenseChart({
         margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
         barGap={4}
       >
-        <CartesianGrid stroke="#26334A" vertical={false} strokeDasharray="3 3" />
+        <CartesianGrid stroke="#1F2F5C" vertical={false} strokeDasharray="3 3" />
         <XAxis
           dataKey="label"
-          stroke="#94A3B8"
+          stroke="#96A6C8"
           fontSize={11}
           tickLine={false}
-          axisLine={{ stroke: "#26334A" }}
+          axisLine={{ stroke: "#1F2F5C" }}
         />
         <YAxis
-          stroke="#94A3B8"
+          stroke="#96A6C8"
           fontSize={11}
           tickLine={false}
           axisLine={false}
@@ -105,7 +105,7 @@ export function DailyRevenueExpenseChart({
           {formatted.map((entry, idx) => (
             <Cell
               key={`rev-${idx}`}
-              fill={entry.isToday ? "#22D3EE" : "#10B981"}
+              fill={entry.isToday ? "#38BDF8" : "#10B981"}
             />
           ))}
         </Bar>
@@ -138,16 +138,16 @@ export function MonthlyExpenseTrendChart({
         data={formatted}
         margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
       >
-        <CartesianGrid stroke="#26334A" vertical={false} strokeDasharray="3 3" />
+        <CartesianGrid stroke="#1F2F5C" vertical={false} strokeDasharray="3 3" />
         <XAxis
           dataKey="label"
-          stroke="#94A3B8"
+          stroke="#96A6C8"
           fontSize={11}
           tickLine={false}
           axisLine={false}
         />
         <YAxis
-          stroke="#94A3B8"
+          stroke="#96A6C8"
           fontSize={11}
           tickLine={false}
           axisLine={false}
@@ -161,7 +161,7 @@ export function MonthlyExpenseTrendChart({
             String(name),
           ]}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: "#94A3B8" }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: "#96A6C8" }} />
         <Line
           type="monotone"
           dataKey="Expenses"
@@ -179,9 +179,9 @@ export function MonthlyExpenseTrendChart({
         <Line
           type="monotone"
           dataKey="UPI"
-          stroke="#22D3EE"
+          stroke="#38BDF8"
           strokeWidth={2}
-          dot={{ r: 2.5, fill: "#22D3EE" }}
+          dot={{ r: 2.5, fill: "#38BDF8" }}
         />
       </LineChart>
     </ResponsiveContainer>
@@ -228,7 +228,7 @@ export function ExpensePaymentPieChart({
                 entry.name === "Cash"
                   ? "#10B981"
                   : entry.name === "UPI"
-                    ? "#22D3EE"
+                    ? "#38BDF8"
                     : PIE_COLORS[idx % PIE_COLORS.length]
               }
             />
@@ -242,7 +242,7 @@ export function ExpensePaymentPieChart({
             String(name),
           ]}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: "#94A3B8" }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: "#96A6C8" }} />
       </PieChart>
     </ResponsiveContainer>
   );
@@ -257,7 +257,7 @@ export function ExpenseCategoryBarChart({
     "bg-[#F87171]",
     "bg-[#FB923C]",
     "bg-[#8B5CF6]",
-    "bg-[#22D3EE]",
+    "bg-[#38BDF8]",
     "bg-[#10B981]",
   ];
 

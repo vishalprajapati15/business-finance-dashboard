@@ -1,5 +1,7 @@
 import { sendEmail } from "@/lib/resend";
-import { paiseToRupeesDisplay } from "@/lib/utils";
+import { paiseToRupeesDisplay as rs } from "@/lib/utils";
+import { formatDateKey, type ReportMeta } from "@/lib/reports/report-meta";
+import { emailLayout, escapeHtml, statCards } from "./email-layout";
 
 export async function sendPartnerDailyEarningsEmail(params: {
   to: string;
@@ -10,40 +12,27 @@ export async function sendPartnerDailyEarningsEmail(params: {
   totalMyShare: number; // integer paise
   sharedEntriesCount: number;
   pdfBuffer: Buffer;
+  meta: ReportMeta;
 }): Promise<void> {
-  const {
-    to,
-    partnerName,
-    shopName,
-    dateKey,
-    totalRevenue,
-    totalMyShare,
-    sharedEntriesCount,
-    pdfBuffer,
-  } = params;
+  const { to, partnerName, shopName, dateKey, totalRevenue, totalMyShare, sharedEntriesCount, pdfBuffer, meta } = params;
+  const date = formatDateKey(dateKey);
 
   await sendEmail({
     to,
-    subject: `${shopName} - Today's Earnings (${dateKey})`,
-    html: `
-      <div style="font-family: sans-serif; line-height: 1.5; color: #111827;">
-        <h2 style="margin-bottom: 8px;">Hi ${partnerName},</h2>
-        <p>Here is your earnings summary for <strong>${dateKey}</strong> (IST) at <strong>${shopName}</strong>:</p>
-        <p>
-          Today's Total Revenue: <strong>${paiseToRupeesDisplay(totalRevenue)}</strong><br/>
-          Today's My Share: <strong>${paiseToRupeesDisplay(totalMyShare)}</strong><br/>
-          Shared Form Entries: <strong>${sharedEntriesCount}</strong>
-        </p>
-        <p style="color: #4b5563; font-size: 14px;">
-          Your detailed shared-form breakdown with totals is attached as a PDF.
-        </p>
-      </div>
-    `,
-    attachments: [
-      {
-        filename: `partner-earnings-${dateKey}.pdf`,
-        content: pdfBuffer,
-      },
-    ],
+    subject: `💰 ${partnerName}, your share is ${rs(totalMyShare)} | ${shopName}, ${date}`,
+    html: emailLayout({
+      shopName,
+      title: `Partner Earnings Statement · ${date}`,
+      meta,
+      body: `<p>Hi <b>${escapeHtml(partnerName)}</b>, here are your earnings for the day.</p>
+${statCards([
+        { label: "Revenue by you", value: rs(totalRevenue), color: "#2563EB" },
+        { label: "Your share", value: rs(totalMyShare), color: "#0D9488" },
+        { label: "Shared entries", value: String(sharedEntriesCount), color: "#7C3AED" },
+      ])}
+<p>Thank you for your contribution! 🙌</p>
+<p style="color:#64748B;">📎 Your entry-wise breakdown is attached as a PDF.</p>`,
+    }),
+    attachments: [{ filename: `${meta.reportId}.pdf`, content: pdfBuffer }],
   });
 }

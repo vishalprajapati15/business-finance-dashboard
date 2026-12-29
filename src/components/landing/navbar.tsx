@@ -8,6 +8,7 @@ import { FiMenu, FiX, FiLogIn, FiUserPlus } from "react-icons/fi";
 import { Button } from "@/components/ui/button";
 import { NAV_LINKS } from "@/data/landing-data";
 import { SMOOTH_EASE } from "@/components/shared/motion-primitives"
+import { BrandName } from "@/components/shared/brand-name";
 
 export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -33,7 +34,7 @@ export function LandingNavbar() {
           </div>
           <div className="leading-tight">
             <p className="font-title text-base font-bold tracking-tight text-on-surface">
-              ByteBahi
+              <BrandName />
             </p>
             <p className="hidden font-body text-[10px] uppercase tracking-wider text-muted-text sm:block">
               Smart Business Ledger

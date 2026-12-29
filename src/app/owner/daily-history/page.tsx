@@ -10,6 +10,7 @@ import {
   FiChevronLeft,
   FiChevronRight,
   FiDownload,
+  FiEye,
 } from "react-icons/fi";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,27 +29,11 @@ import {
 import { StatCard } from "@/components/shared/stat-card";
 import { paiseToRupeesDisplay } from "@/lib/utils";
 import { formatTimeIST } from "@/lib/date-utils";
-
-interface DailySummaryItem {
-  _id: string;
-  dateKey: string;
-  totalAmount: number;
-  totalCash: number;
-  totalUpi: number;
-  netAmount: number;
-  netCash: number;
-  netUpi: number;
-  totalExpense: number;
-  cashExpense: number;
-  upiExpense: number;
-  totalCashToUpiAmount: number;
-  totalPaybingoAmount: number;
-  totalTransactionCharge: number;
-  totalTransactionChargeCash: number;
-  totalTransactionChargeUpi: number;
-  snapshotAt: string;
-  source: "cron" | "manual";
-}
+import {
+  EmailStatusBadge,
+  ReportDetailsModal,
+  type DailySummaryItem,
+} from "@/components/daily-summaries/report-details";
 
 interface DailySummaryResponse {
   dateFrom: string;
@@ -57,7 +42,7 @@ interface DailySummaryResponse {
   limit: number;
   totalCount: number;
   totalPages: number;
-  totals: Omit<DailySummaryItem, "_id" | "dateKey" | "snapshotAt" | "source">;
+  totals: Omit<DailySummaryItem, "_id" | "dateKey" | "snapshotAt" | "source" | "reports">;
   items: DailySummaryItem[];
 }
 
@@ -75,6 +60,7 @@ export default function OwnerDailyHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [selected, setSelected] = useState<DailySummaryItem | null>(null);
 
   const load = useCallback(
     (targetPage: number, fromVal: string, toVal: string) => {
@@ -263,6 +249,8 @@ export default function OwnerDailyHistoryPage() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Date</TableHead>
+                        <TableHead>View</TableHead>
+                        <TableHead>Report ID / Email</TableHead>
                         <TableHead className="text-right">Total Amount</TableHead>
                         <TableHead className="text-right">Net Amount</TableHead>
                         <TableHead className="text-right">Total Expense</TableHead>
@@ -281,6 +269,31 @@ export default function OwnerDailyHistoryPage() {
                         <TableRow key={row._id}>
                           <TableCell className="whitespace-nowrap font-medium">
                             {formatDateKey(row.dateKey)}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setSelected(row)}
+                              aria-label={`View report for ${formatDateKey(row.dateKey)}`}
+                              title="View details"
+                            >
+                              <FiEye className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {row.reports.length === 0 ? (
+                              <span className="text-xs text-muted-foreground">No report</span>
+                            ) : (
+                              <div className="space-y-1.5">
+                                {row.reports.map((report) => (
+                                  <div key={report.reportId} className="flex items-center gap-2">
+                                    <span className="font-mono text-xs">{report.reportId}</span>
+                                    <EmailStatusBadge status={report.emailStatus} />
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
                             <div>{paiseToRupeesDisplay(row.totalAmount)}</div>
@@ -364,6 +377,8 @@ export default function OwnerDailyHistoryPage() {
           </Card>
         </>
       ) : null}
+
+      <ReportDetailsModal item={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

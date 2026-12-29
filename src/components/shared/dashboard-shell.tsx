@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { PageTransition } from "./motion-primitives";
 import { FiMenu, FiLogOut, FiZap } from "react-icons/fi";
 import { toast } from "sonner";
 import { NAV_CONFIG, ROLE_LABEL } from "./nav-config";
@@ -116,9 +116,11 @@ export function DashboardShell({
             />
           </div>
           <div className="min-w-0">
-            <p className="truncate font-title text-sm font-semibold text-on-surface">
-              {shopName ?? "ByteBahi"}
-            </p>
+            {shopName && (
+              <p className="truncate font-body text-xs font-medium text-on-surface">
+                {shopName}
+              </p>
+            )}
             <p className="font-body text-xs text-muted-text">
               {ROLE_LABEL[role]} panel
             </p>
@@ -162,9 +164,11 @@ export function DashboardShell({
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate font-title text-sm font-semibold text-on-surface">
-                      {shopName ?? "ByteBahi"}
-                    </p>
+                    {shopName && (
+                      <p className="truncate font-body text-xs font-medium text-on-surface">
+                        {shopName}
+                      </p>
+                    )}
                     <p className="font-body text-xs text-muted-text">
                       {ROLE_LABEL[role]} panel
                     </p>
@@ -206,14 +210,9 @@ export function DashboardShell({
           </div>
         </header>
 
-        <motion.main
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
-          className="mx-auto w-full max-w-[1440px] p-3 sm:p-4 md:p-5 lg:p-6"
-        >
-          {children}
-        </motion.main>
+        <main className="mx-auto w-full max-w-[1440px] p-3 sm:p-4 md:p-5 lg:p-6">
+          <PageTransition>{children}</PageTransition>
+        </main>
       </div>
     </div>
   );

@@ -42,23 +42,23 @@ export function ServiceForm({
     resolver: zodResolver(serviceSchema),
     defaultValues: initial
       ? {
-          serviceName: initial.serviceName,
-          serviceType: initial.serviceType,
-          partnerSharePercentage: initial.partnerSharePercentage,
-          description: initial.description ?? "",
-          allowedPaymentMethods: initial.allowedPaymentMethods?.length
-            ? initial.allowedPaymentMethods
-            : ["cash", "upi"],
-          isActive: initial.isActive,
-        }
+        serviceName: initial.serviceName,
+        serviceType: initial.serviceType,
+        partnerSharePercentage: initial.partnerSharePercentage,
+        description: initial.description ?? "",
+        allowedPaymentMethods: initial.allowedPaymentMethods?.length
+          ? initial.allowedPaymentMethods
+          : ["cash", "upi"],
+        isActive: initial.isActive,
+      }
       : {
-          serviceName: "",
-          serviceType: "shared",
-          partnerSharePercentage: 50,
-          description: "",
-          allowedPaymentMethods: ["cash", "upi"],
-          isActive: true,
-        },
+        serviceName: "",
+        serviceType: "shared",
+        partnerSharePercentage: 50,
+        description: "",
+        allowedPaymentMethods: ["cash", "upi"],
+        isActive: true,
+      },
   });
 
   const serviceType = watch("serviceType");
@@ -142,7 +142,7 @@ export function ServiceForm({
             onChange={() =>
               setValue("serviceType", "shared", { shouldValidate: true })
             }
-            className="h-4 w-4 accent-[#22D3EE]"
+            className="h-4 w-4 accent-[#38BDF8]"
           />
           <div className="flex flex-col">
             <span className="text-xs font-semibold text-foreground">
@@ -169,7 +169,7 @@ export function ServiceForm({
             onChange={() =>
               setValue("serviceType", "non-shared", { shouldValidate: true })
             }
-            className="h-4 w-4 accent-[#22D3EE]"
+            className="h-4 w-4 accent-[#38BDF8]"
           />
           <div className="flex flex-col">
             <span className="text-xs font-semibold text-foreground">

@@ -25,6 +25,7 @@ const BAR_DATA = [
   { month: "Aug", height: "66%" },
   { month: "Sep", height: "88%" },
 ];
+import { BrandName } from "@/components/shared/brand-name";
 
 export function HeroSection() {
   return (
@@ -141,7 +142,7 @@ export function HeroSection() {
               <div className="hidden border-r border-outline/30 bg-background/40 p-4 lg:flex lg:flex-col lg:justify-between">
                 <div className="space-y-1.5">
                   <p className="mb-3 px-2 font-title text-sm font-semibold text-on-surface">
-                    ByteBahi
+                    <BrandName />
                   </p>
                   {[
                     { name: "Dashboard", active: true },
@@ -153,11 +154,10 @@ export function HeroSection() {
                   ].map((nav) => (
                     <div
                       key={nav.name}
-                      className={`rounded-md px-2.5 py-1.5 font-label text-xs ${
-                        nav.active
+                      className={`rounded-md px-2.5 py-1.5 font-label text-xs ${nav.active
                           ? "stitch-nav-active text-on-surface"
                           : "text-muted-text"
-                      }`}
+                        }`}
                     >
                       {nav.name}
                     </div>

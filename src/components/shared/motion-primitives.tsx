@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { MotionConfig, motion } from "framer-motion";
 
 export const SMOOTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -102,5 +103,28 @@ export function StaggerItem({
         >
             {children}
         </motion.div>
+    );
+}
+
+interface PageTransitionProps {
+    children: ReactNode;
+    className?: string;
+}
+
+export function PageTransition({ children, className }: PageTransitionProps) {
+    const pathname = usePathname();
+
+    return (
+        <MotionConfig reducedMotion="user">
+            <motion.div
+                key={pathname}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: SMOOTH_EASE }}
+                className={className}
+            >
+                {children}
+            </motion.div>
+        </MotionConfig>
     );
 }

@@ -1,6 +1,8 @@
 import { sendEmail } from "@/lib/resend";
-import { paiseToRupeesDisplay } from "@/lib/utils";
+import { paiseToRupeesDisplay as rs } from "@/lib/utils";
 import type { IDailyShopSummary } from "@/models/daily-shop-summary";
+import { formatDateKey, type ReportMeta } from "@/lib/reports/report-meta";
+import { detailRows, emailLayout, escapeHtml, statCards } from "./email-layout";
 
 export async function sendOwnerDailySummaryEmail(params: {
   to: string;
@@ -9,31 +11,35 @@ export async function sendOwnerDailySummaryEmail(params: {
   dateKey: string;
   summary: IDailyShopSummary;
   pdfBuffer: Buffer;
+  meta: ReportMeta;
 }): Promise<void> {
-  const { to, ownerName, shopName, dateKey, summary, pdfBuffer } = params;
+  const { to, ownerName, shopName, dateKey, summary: s, pdfBuffer, meta } = params;
+  const date = formatDateKey(dateKey);
 
   await sendEmail({
     to,
-    subject: `${shopName} - Daily Summary (${ownerName}) - ${dateKey}`,
-    html: `
-      <div style="font-family: sans-serif; line-height: 1.5; color: #111827;">
-        <h2 style="margin-bottom: 8px;">Hi ${ownerName},</h2>
-        <p>Daily summary for <strong>${shopName}</strong> on <strong>${dateKey}</strong> (IST):</p>
-        <p>
-          Gross Collection: <strong>${paiseToRupeesDisplay(summary.totalAmount)}</strong><br/>
-          Total Expense: <strong>${paiseToRupeesDisplay(summary.totalExpense)}</strong><br/>
-          Net Amount: <strong>${paiseToRupeesDisplay(summary.netAmount)}</strong>
-        </p>
-        <p style="color: #4b5563; font-size: 14px;">
-          The complete daily summary PDF is attached.
-        </p>
-      </div>
-    `,
-    attachments: [
-      {
-        filename: `daily-summary-${dateKey}.pdf`,
-        content: pdfBuffer,
-      },
-    ],
+    subject: `📊 ${shopName} | Daily Summary, ${date} | Net ${rs(s.netAmount)}`,
+    html: emailLayout({
+      shopName,
+      title: `Daily Summary Report · ${date}`,
+      meta,
+      body: `<p>Hi <b>${escapeHtml(ownerName)}</b>, here is how your business did.</p>
+${statCards([
+        { label: "Gross", value: rs(s.totalAmount), color: "#2563EB" },
+        { label: "Expense", value: rs(s.totalExpense), color: "#DC2626" },
+        { label: "Net", value: rs(s.netAmount), color: "#0D9488" },
+      ])}
+${detailRows([
+        ["Cash collection", rs(s.totalCash)],
+        ["UPI collection", rs(s.totalUpi)],
+        ["Net cash", rs(s.netCash)],
+        ["Net UPI", rs(s.netUpi)],
+        ["Cash to UPI amount", rs(s.totalCashToUpiAmount)],
+        ["Paybingo amount", rs(s.totalPaybingoAmount)],
+        ["Transaction charges", rs(s.totalTransactionCharge)],
+      ])}
+<p style="color:#64748B;">📎 The full report is attached as a PDF.</p>`,
+    }),
+    attachments: [{ filename: `${meta.reportId}.pdf`, content: pdfBuffer }],
   });
 }

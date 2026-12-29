@@ -7,38 +7,39 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#090D18",
+        background: "#060B19",
         "on-background": "#F8FAFC",
-        card: "#121A2B",
-        surface: "#121A2B",
+        card: "#0C1530",
+        surface: "#0C1530",
         "on-surface": "#F8FAFC",
-        "surface-elevated": "#1A2338",
+        "surface-elevated": "#132044",
         "on-surface-elevated": "#F8FAFC",
-        "muted-text": "#94A3B8",
-        outline: "#334155",
-        border: "rgba(148, 163, 184, 0.14)",
+        "muted-text": "#96A6C8",
+        outline: "#27396B",
+        border: "rgba(122, 152, 224, 0.16)",
         primary: {
-          DEFAULT: "#6366F1",
+          DEFAULT: "#4576E8",
           foreground: "#F8FAFC",
         },
         "primary-action": {
-          DEFAULT: "#4F46E5",
+          DEFAULT: "#1E40AF",
           foreground: "#F8FAFC",
         },
+        "on-primary-action": "#F8FAFC",
         secondary: {
-          DEFAULT: "#06B6D4",
-          foreground: "#F8FAFC",
+          DEFAULT: "#38BDF8",
+          foreground: "#04122B",
         },
         success: "#10B981",
         warning: "#F59E0B",
         danger: "#EF4444",
         foreground: "#F8FAFC",
         muted: {
-          DEFAULT: "#1A2338",
-          foreground: "#94A3B8",
+          DEFAULT: "#132044",
+          foreground: "#96A6C8",
         },
         accent: {
-          DEFAULT: "#1A2338",
+          DEFAULT: "#132044",
           foreground: "#F8FAFC",
         },
         destructive: {
@@ -46,11 +47,11 @@ const config: Config = {
           foreground: "#F8FAFC",
         },
         popover: {
-          DEFAULT: "#121A2B",
+          DEFAULT: "#0C1530",
           foreground: "#F8FAFC",
         },
-        input: "rgba(148, 163, 184, 0.16)",
-        ring: "#6366F1",
+        input: "rgba(122, 152, 224, 0.22)",
+        ring: "#4576E8",
       },
       fontFamily: {
         sans: ["var(--font-commissioner)", "system-ui", "sans-serif"],
@@ -68,15 +69,15 @@ const config: Config = {
         sm: "0.5rem",
       },
       boxShadow: {
-        glow: "0 0 24px rgba(99, 102, 241, 0.25)",
-        "glow-primary": "0 8px 22px -4px rgba(79, 70, 229, 0.55)",
-        card: "0 8px 30px rgba(0, 0, 0, 0.35)",
+        glow: "0 0 24px rgba(69, 118, 232, 0.25)",
+        "glow-primary": "0 8px 22px -4px rgba(30, 64, 175, 0.65)",
+        card: "0 8px 30px rgba(1, 5, 18, 0.5)",
       },
       backgroundImage: {
         "gradient-primary":
-          "linear-gradient(135deg, #4F46E5 0%, #5B21B6 50%, #4338CA 100%)",
+          "linear-gradient(135deg, #1D4ED8 0%, #1E40AF 50%, #1E3A8A 100%)",
         "gradient-brand":
-          "linear-gradient(135deg, #6366F1 0%, #06B6D4 100%)",
+          "linear-gradient(135deg, #4576E8 0%, #38BDF8 100%)",
       },
       transitionTimingFunction: {
         "surface-enter": "cubic-bezier(0.2, 0, 0, 1)",

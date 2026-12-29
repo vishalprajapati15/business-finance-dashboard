@@ -26,6 +26,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
+import { BrandName } from "@/components/shared/brand-name";
 
 export function LoginForm() {
   const router = useRouter();
@@ -71,7 +72,7 @@ export function LoginForm() {
     <Card className="p-2">
       <CardHeader className="space-y-1.5">
         <CardTitle className="font-headline text-2xl font-semibold text-on-surface">
-          Sign in to ByteBahi
+          Sign in to <BrandName />
         </CardTitle>
         <CardDescription>
           Access your role-specific dashboard and daily records.

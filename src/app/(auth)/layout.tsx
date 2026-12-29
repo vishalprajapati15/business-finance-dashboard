@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { FiZap } from "react-icons/fi";
 import { getSession } from "@/lib/auth";
 import Image from "next/image";
+import { FadeInView, PageTransition } from "@/components/shared/motion-primitives";
+import { BrandName } from "@/components/shared/brand-name";
 
 export default async function AuthLayout({
   children,
@@ -35,7 +37,7 @@ export default async function AuthLayout({
           </div>
           <div>
             <p className="font-title text-base font-semibold tracking-tight text-on-surface">
-              ByteBahi
+              <BrandName />
             </p>
             <p className="font-body text-xs text-muted-text">
               Business & User Management Dashboard
@@ -43,7 +45,7 @@ export default async function AuthLayout({
           </div>
         </div>
 
-        <div className="relative z-10 max-w-lg space-y-6">
+        <FadeInView className="relative z-10 max-w-lg space-y-6">
           <div className="space-y-3">
             <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-label text-xs font-medium text-primary">
               All-in-One Shop Finance Platform
@@ -95,8 +97,8 @@ export default async function AuthLayout({
             >
               <defs>
                 <linearGradient id="bytebahiTrend" x1="0" y1="0" x2="360" y2="0">
-                  <stop offset="0%" stopColor="#6366F1" />
-                  <stop offset="100%" stopColor="#06B6D4" />
+                  <stop offset="0%" stopColor="#4576E8" />
+                  <stop offset="100%" stopColor="#38BDF8" />
                 </linearGradient>
               </defs>
               <path
@@ -105,11 +107,11 @@ export default async function AuthLayout({
                 strokeWidth="3"
                 strokeLinecap="round"
               />
-              <circle cx="218" cy="24" r="3.5" fill="#06B6D4" />
-              <circle cx="352" cy="10" r="4" fill="#6366F1" />
+              <circle cx="218" cy="24" r="3.5" fill="#38BDF8" />
+              <circle cx="352" cy="10" r="4" fill="#4576E8" />
             </svg>
           </div>
-        </div>
+        </FadeInView>
 
         <div className="relative z-10 flex items-center justify-between text-xs text-muted-text">
           <span>© {new Date().getFullYear()} ByteBahi · Business & User Management Dashboard</span>
@@ -137,7 +139,7 @@ export default async function AuthLayout({
           </div>
           <div>
             <p className="font-title text-base font-semibold leading-tight text-on-surface">
-              ByteBahi
+              <BrandName />
             </p>
             <p className="font-body text-[11px] text-muted-text">
               Smart Business & User Management Dashboard
@@ -145,7 +147,7 @@ export default async function AuthLayout({
           </div>
         </div>
 
-        <div className="relative z-10 w-full max-w-md">{children}</div>
+        <PageTransition className="relative z-10 w-full max-w-md">{children}</PageTransition>
       </div>
     </div>
   );
