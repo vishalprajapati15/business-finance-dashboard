@@ -93,7 +93,7 @@ export function ExpenseListSection({
     fetch("/api/users")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((j) => setUsers(j.users ?? []))
-      .catch(() => {});
+      .catch(() => { });
   }, [mode]);
 
   const buildParams = useCallback(() => {
@@ -393,13 +393,11 @@ export function ExpenseListSection({
               </TableHeader>
               <TableBody>
                 {expenses === null ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={colCount}>
-                        <Skeleton className="h-6 w-full" />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  <TableRow>
+                    <TableCell colSpan={colCount} className="py-8 text-center">
+                      <Skeleton loaderKey="expenseListTable" variant="inline" />
+                    </TableCell>
+                  </TableRow>
                 ) : expenses.length === 0 ? (
                   <TableRow>
                     <TableCell

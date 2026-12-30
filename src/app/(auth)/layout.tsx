@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
 import { FiZap } from "react-icons/fi";
 import { getSession } from "@/lib/auth";
-import Image from "next/image";
 import { FadeInView, PageTransition } from "@/components/shared/motion-primitives";
-import { BrandName } from "@/components/shared/brand-name";
+import { BrandName, BrandLogo } from "@/components/shared/brand-name";
 
 export default async function AuthLayout({
   children,
@@ -25,14 +24,7 @@ export default async function AuthLayout({
         <div className="relative z-10 flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-action text-on-primary-action shadow-glow">
             <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl shadow-glow">
-              <Image
-                src="/logo_full.png"
-                alt="ByteBahi logo"
-                width={40}
-                height={40}
-                priority
-                className="h-full w-full scale-125 object-cover"
-              />
+              <BrandLogo size="md" />
             </div>
           </div>
           <div>
@@ -128,14 +120,7 @@ export default async function AuthLayout({
         {/* Mobile Brand Header */}
         <div className="relative z-10 mb-6 flex items-center gap-2.5 lg:hidden">
           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg shadow-glow">
-            <Image
-              src="/logo_full.png"
-              alt="ByteBahi logo"
-              width={36}
-              height={36}
-              priority
-              className="h-full w-full scale-125 object-cover"
-            />
+            <BrandLogo size="md" />
           </div>
           <div>
             <p className="font-title text-base font-semibold leading-tight text-on-surface">

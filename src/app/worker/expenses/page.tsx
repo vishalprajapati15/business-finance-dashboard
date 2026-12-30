@@ -60,13 +60,7 @@ export default function WorkerExpensesPage() {
         </div>
       </div>
 
-      {!data ? (
-        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-24" />
-          ))}
-        </div>
-      ) : (
+      {!data ? <Skeleton loaderKey="workerExpenses" /> : (
         <>
           <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
             <StatCard

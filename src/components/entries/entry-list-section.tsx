@@ -431,13 +431,11 @@ export function EntryListSection({
               </TableHeader>
               <TableBody>
                 {entries === null ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={colCount + 1}>
-                        <Skeleton className="h-6 w-full" />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  <TableRow>
+                    <TableCell colSpan={colCount + 1} className="py-8 text-center">
+                      <Skeleton loaderKey="entryListTable" variant="inline" />
+                    </TableCell>
+                  </TableRow>
                 ) : entries.length === 0 ? (
                   <TableRow>
                     <TableCell

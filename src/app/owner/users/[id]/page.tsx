@@ -430,666 +430,382 @@ export default function UserProfilePage() {
         <div className="glass-card py-12 text-center text-sm text-danger">
           {error}
         </div>
-      ) : !user ? (
-        <div className="space-y-4">
-          <Skeleton className="h-32 rounded-lg" />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-24 rounded-lg" />
-            ))}
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* Profile Header Card */}
-          <section className="glass-card flex flex-col justify-between gap-4 p-6 md:flex-row md:items-center">
-            <div className="flex items-center gap-4">
-              <div
-                className={cn(
-                  "flex h-16 w-16 shrink-0 items-center justify-center rounded-full font-headline text-xl font-semibold",
-                  !user.isActive
-                    ? "bg-muted text-muted-foreground"
-                    : user.role === "partner"
-                      ? "border border-primary/40 bg-primary/20 text-foreground"
-                      : "border border-secondary/40 bg-secondary/15 text-secondary"
-                )}
-              >
-                {getInitials(user.name)}
-              </div>
-
-              <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">
-                    {user.name}
-                  </h1>
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize",
-                      user.role === "partner"
+      ) : !user ?
+        <Skeleton loaderKey="ownerUserDetails" />
+        : (
+          <>
+            {/* Profile Header Card */}
+            <section className="glass-card flex flex-col justify-between gap-4 p-6 md:flex-row md:items-center">
+              <div className="flex items-center gap-4">
+                <div
+                  className={cn(
+                    "flex h-16 w-16 shrink-0 items-center justify-center rounded-full font-headline text-xl font-semibold",
+                    !user.isActive
+                      ? "bg-muted text-muted-foreground"
+                      : user.role === "partner"
                         ? "border border-primary/40 bg-primary/20 text-foreground"
                         : "border border-secondary/40 bg-secondary/15 text-secondary"
-                    )}
-                  >
-                    {user.role}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                      user.isActive
-                        ? "border border-success/40 bg-success/15 text-success"
-                        : "border border-danger/40 bg-danger/15 text-danger"
-                    )}
-                  >
-                    {user.isActive ? "Active" : "Inactive"}
-                  </span>
-                </div>
-
-                <p className="font-mono text-xs text-muted-foreground">
-                  @{user.username || "—"} · {user.mobile} · {user.email}
-                </p>
-
-                <p className="text-xs text-muted-foreground">
-                  {user.address || "No address provided"} · Joined{" "}
-                  {formatDateTimeIST(user.createdAt)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href={`/owner/users/${user._id}/all?tab=${activeTab}`}
-                className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary/90"
-              >
-                View All
-              </Link>
-              <button
-                type="button"
-                onClick={() => setResetOpen(true)}
-                className="rounded-md border border-border bg-muted px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/50"
-              >
-                Reset Password
-              </button>
-              <button
-                type="button"
-                disabled={toggling}
-                onClick={handleToggleActive}
-                className={cn(
-                  "rounded-md px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-50",
-                  user.isActive
-                    ? "border border-border bg-muted text-warning hover:border-warning/50"
-                    : "border border-success/40 bg-success/15 text-success hover:bg-success/25"
-                )}
-              >
-                {user.isActive ? "Deactivate" : "Activate"}
-              </button>
-            </div>
-          </section>
-
-          {/* Selected Tab: ENTRY */}
-          {activeTab === "entry" && (
-            <section className="space-y-4">
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="font-title text-lg font-semibold text-foreground">
-                    Today's Entries
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Showing only today's entries (15 per page)
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Form Type"
-                    value={entryFormType}
-                    onChange={(e) => {
-                      const next = e.target.value as FormTypeFilter;
-                      setEntryFormType(next);
-                      loadEntries(1, next);
-                    }}
-                    className="rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
-                  >
-                    <option value="all">All Form Types</option>
-                    <option value="shared">Shared</option>
-                    <option value="non-shared">Non-shared</option>
-                  </select>
-                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                    Total: {entryState.total}
-                  </span>
-                </div>
-              </div>
-
-              {/* This Month's Entry Summary */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  This Month
-                </h3>
-                <div className={statGridClass}>
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Total Collection
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(user.thisMonthCollection ?? 0)}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {user.thisMonthEntriesCount ?? 0} entries
-                    </span>
-                  </article>
-
-                  {isPartner && (
-                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                        Partner Earning
-                      </span>
-                      <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
-                        {paiseToRupeesDisplay(user.thisMonthPartnerShare ?? 0)}
-                      </span>
-                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                        C: {paiseToRupeesDisplay(user.thisMonthPartnerCashShare ?? 0)} · U:{" "}
-                        {paiseToRupeesDisplay(user.thisMonthPartnerUpiShare ?? 0)}
-                      </span>
-                    </article>
                   )}
+                >
+                  {getInitials(user.name)}
+                </div>
 
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Owner Earning
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(monthOwnerShare)}
-                    </span>
-                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                      C: {paiseToRupeesDisplay(monthOwnerCash)} · U:{" "}
-                      {paiseToRupeesDisplay(monthOwnerUpi)}
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Expense
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-danger tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(monthExpense)}
-                    </span>
-                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                      C: {paiseToRupeesDisplay(monthCashExpense)} · U:{" "}
-                      {paiseToRupeesDisplay(monthUpiExpense)}
-                    </span>
-                  </article>
-
-                  <article
-                    className={cn(
-                      "glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4",
-                      isPartner ? "col-span-2 sm:col-span-1" : ""
-                    )}
-                  >
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Owner Net
+                <div className="flex min-w-0 flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">
+                      {user.name}
+                    </h1>
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize",
+                        user.role === "partner"
+                          ? "border border-primary/40 bg-primary/20 text-foreground"
+                          : "border border-secondary/40 bg-secondary/15 text-secondary"
+                      )}
+                    >
+                      {user.role}
                     </span>
                     <span
                       className={cn(
-                        "truncate font-headline text-lg font-bold tabular-nums sm:text-xl",
-                        monthOwnerNet < 0 ? "text-danger" : "text-success"
+                        "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                        user.isActive
+                          ? "border border-success/40 bg-success/15 text-success"
+                          : "border border-danger/40 bg-danger/15 text-danger"
                       )}
                     >
-                      {paiseToRupeesDisplay(monthOwnerNet)}
+                      {user.isActive ? "Active" : "Inactive"}
                     </span>
-                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                      C: {paiseToRupeesDisplay(monthOwnerCashNet)} · U:{" "}
-                      {paiseToRupeesDisplay(monthOwnerUpiNet)}
-                    </span>
-                  </article>
-                </div>
-              </div>
-
-              {/* Today's Entry Summary */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Today
-                </h3>
-                <div className={statGridClass}>
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Total Collection
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(user.todayCollection ?? 0)}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {user.todayEntriesCount ?? 0} entries
-                    </span>
-                  </article>
-
-                  {isPartner && (
-                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                        Partner Earning
-                      </span>
-                      <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
-                        {paiseToRupeesDisplay(user.todayPartnerShare ?? 0)}
-                      </span>
-                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                        C: {paiseToRupeesDisplay(user.todayPartnerCashShare ?? 0)} · U:{" "}
-                        {paiseToRupeesDisplay(user.todayPartnerUpiShare ?? 0)}
-                      </span>
-                    </article>
-                  )}
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Owner Earning
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(todayOwnerShare)}
-                    </span>
-                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                      C: {paiseToRupeesDisplay(todayOwnerCash)} · U:{" "}
-                      {paiseToRupeesDisplay(todayOwnerUpi)}
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Expense
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-danger tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(todayExpense)}
-                    </span>
-                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                      C: {paiseToRupeesDisplay(todayCashExpense)} · U:{" "}
-                      {paiseToRupeesDisplay(todayUpiExpense)}
-                    </span>
-                  </article>
-
-                  <article
-                    className={cn(
-                      "glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4",
-                      isPartner ? "col-span-2 sm:col-span-1" : ""
-                    )}
-                  >
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Owner Net
-                    </span>
-                    <span
-                      className={cn(
-                        "truncate font-headline text-lg font-bold tabular-nums sm:text-xl",
-                        todayOwnerNet < 0 ? "text-danger" : "text-success"
-                      )}
-                    >
-                      {paiseToRupeesDisplay(todayOwnerNet)}
-                    </span>
-                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                      C: {paiseToRupeesDisplay(todayOwnerCashNet)} · U:{" "}
-                      {paiseToRupeesDisplay(todayOwnerUpiNet)}
-                    </span>
-                  </article>
-                </div>
-              </div>
-
-              <div className="glass-card overflow-hidden">
-                {entryState.loading || !entryState.items ? (
-                  <div className="space-y-2 p-5">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Skeleton key={i} className="h-12 rounded-md" />
-                    ))}
                   </div>
-                ) : entryState.items.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-muted-foreground">
-                    No entries from this user today.
-                  </p>
-                ) : (
-                  <>
-                    <div className="w-full overflow-x-auto scrollbar-thin">
-                      <table className="w-full min-w-[760px] border-collapse text-left">
-                        <thead className="border-b border-border bg-muted/60">
-                          <tr>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Entry ID
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Service
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Customer Ref
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Method
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Amount
-                            </th>
-                            {user.role !== "worker" && (
-                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                                Partner Share
-                              </th>
-                            )}
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Owner Share
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Time (IST)
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Actions
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/60 tabular-nums">
-                          {entryState.items.map((e) => (
-                            <tr
-                              key={e._id}
-                              onClick={() => setViewingEntry(e)}
-                              className="cursor-pointer transition-colors hover:bg-muted/40"
-                            >
-                              <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
-                                #{e._id.slice(-6).toUpperCase()}
-                              </td>
-                              <td className="px-4 py-3.5 text-sm font-medium text-foreground">
-                                {e.serviceName}
-                              </td>
-                              <td className="px-4 py-3.5 text-sm text-muted-foreground">
-                                {e.formName || "—"}
-                              </td>
-                              <td className="px-4 py-3.5">
-                                <span
-                                  className={cn(
-                                    "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase",
-                                    e.paymentMethod === "cash"
-                                      ? "border border-success/40 bg-success/15 text-success"
-                                      : "border border-secondary/40 bg-secondary/15 text-secondary"
-                                  )}
-                                >
-                                  {e.paymentMethod ?? "—"}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-success">
-                                {paiseToRupeesDisplay(e.amount)}
-                              </td>
-                              {user.role !== "worker" && (
-                                <td className="px-4 py-3.5 text-right font-mono text-sm text-primary">
-                                  {paiseToRupeesDisplay(e.partnerShare)}
-                                </td>
-                              )}
-                              <td className="px-4 py-3.5 text-right font-mono text-sm text-foreground">
-                                {paiseToRupeesDisplay(e.ownerShare)}
-                              </td>
-                              <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
-                                {formatDateTimeIST(e.createdAt)}
-                              </td>
-                              <td
-                                className="whitespace-nowrap px-4 py-3.5 text-right"
-                                onClick={(ev) => ev.stopPropagation()}
-                              >
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => setViewingEntry(e)}
-                                  aria-label={`View ${e.serviceName}`}
-                                >
-                                  <FiEye className="h-4 w-4" />
-                                </Button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
 
-                    <PaginationBar
-                      page={entryState.page}
-                      totalPages={entryState.totalPages}
-                      total={entryState.total}
-                      loading={entryState.loading}
-                      onPageChange={(p) => loadEntries(p)}
-                    />
-                  </>
-                )}
+                  <p className="font-mono text-xs text-muted-foreground">
+                    @{user.username || "—"} · {user.mobile} · {user.email}
+                  </p>
+
+                  <p className="text-xs text-muted-foreground">
+                    {user.address || "No address provided"} · Joined{" "}
+                    {formatDateTimeIST(user.createdAt)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  href={`/owner/users/${user._id}/all?tab=${activeTab}`}
+                  className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary/90"
+                >
+                  View All
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setResetOpen(true)}
+                  className="rounded-md border border-border bg-muted px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/50"
+                >
+                  Reset Password
+                </button>
+                <button
+                  type="button"
+                  disabled={toggling}
+                  onClick={handleToggleActive}
+                  className={cn(
+                    "rounded-md px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-50",
+                    user.isActive
+                      ? "border border-border bg-muted text-warning hover:border-warning/50"
+                      : "border border-success/40 bg-success/15 text-success hover:bg-success/25"
+                  )}
+                >
+                  {user.isActive ? "Deactivate" : "Activate"}
+                </button>
               </div>
             </section>
-          )}
 
-          {/* Selected Tab: TRANSACTION */}
-          {activeTab === "transaction" && (
-            <section className="space-y-4">
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="font-title text-lg font-semibold text-foreground">
-                    Today's Transactions
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Showing only today's transactions (15 per page)
-                  </p>
-                </div>
-                <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                  Total: {transactionState.total}
-                </span>
-              </div>
-
-              {/* This Month's Transaction Summary */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  This Month
-                </h3>
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Volume
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        monthTransactionSummary?.totalAmount ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {monthTransactionSummary?.totalTransactions ?? 0} txns
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Charges
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        monthTransactionSummary?.totalCharge ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                      C: {paiseToRupeesDisplay(monthTransactionSummary?.cashCharge ?? 0)}{" "}
-                      · U: {paiseToRupeesDisplay(monthTransactionSummary?.upiCharge ?? 0)}
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Cash to UPI
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        monthTransactionSummary?.cashToUpiAmount ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {monthTransactionSummary?.cashToUpiCount ?? 0} txns
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      PayBingo
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        monthTransactionSummary?.paybingoAmount ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {monthTransactionSummary?.paybingoCount ?? 0} txns
-                    </span>
-                  </article>
-                </div>
-              </div>
-
-              {/* Today's Transaction Summary */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Today
-                </h3>
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Volume
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        todayTransactionSummary?.totalAmount ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {todayTransactionSummary?.totalTransactions ?? 0} txns
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Charges
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        todayTransactionSummary?.totalCharge ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-                      C: {paiseToRupeesDisplay(todayTransactionSummary?.cashCharge ?? 0)}{" "}
-                      · U: {paiseToRupeesDisplay(todayTransactionSummary?.upiCharge ?? 0)}
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Cash to UPI
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        todayTransactionSummary?.cashToUpiAmount ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {todayTransactionSummary?.cashToUpiCount ?? 0} txns
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      PayBingo
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        todayTransactionSummary?.paybingoAmount ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {todayTransactionSummary?.paybingoCount ?? 0} txns
-                    </span>
-                  </article>
-                </div>
-              </div>
-
-              <div className="glass-card overflow-hidden">
-                {transactionState.loading || !transactionState.items ? (
-                  <div className="space-y-2 p-5">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Skeleton key={i} className="h-12 rounded-md" />
-                    ))}
+            {/* Selected Tab: ENTRY */}
+            {activeTab === "entry" && (
+              <section className="space-y-4">
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="font-title text-lg font-semibold text-foreground">
+                      Today's Entries
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Showing only today's entries (15 per page)
+                    </p>
                   </div>
-                ) : transactionState.items.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-muted-foreground">
-                    No transactions from this user today.
-                  </p>
-                ) : (
-                  <>
-                    <div className="w-full overflow-x-auto scrollbar-thin">
-                      <table className="w-full min-w-[820px] border-collapse text-left">
-                        <thead className="border-b border-border bg-muted/60">
-                          <tr>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Transaction ID
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Type
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              PayBingo ID
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Charge Method
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Amount
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Service Charge
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Time (IST)
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Actions
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/60 tabular-nums">
-                          {transactionState.items.map((t) => {
-                            const isPayBingo = t.transactionType === "paybingo";
-                            return (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Form Type"
+                      value={entryFormType}
+                      onChange={(e) => {
+                        const next = e.target.value as FormTypeFilter;
+                        setEntryFormType(next);
+                        loadEntries(1, next);
+                      }}
+                      className="rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+                    >
+                      <option value="all">All Form Types</option>
+                      <option value="shared">Shared</option>
+                      <option value="non-shared">Non-shared</option>
+                    </select>
+                    <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                      Total: {entryState.total}
+                    </span>
+                  </div>
+                </div>
+
+                {/* This Month's Entry Summary */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    This Month
+                  </h3>
+                  <div className={statGridClass}>
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Total Collection
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(user.thisMonthCollection ?? 0)}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {user.thisMonthEntriesCount ?? 0} entries
+                      </span>
+                    </article>
+
+                    {isPartner && (
+                      <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                        <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                          Partner Earning
+                        </span>
+                        <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
+                          {paiseToRupeesDisplay(user.thisMonthPartnerShare ?? 0)}
+                        </span>
+                        <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                          C: {paiseToRupeesDisplay(user.thisMonthPartnerCashShare ?? 0)} · U:{" "}
+                          {paiseToRupeesDisplay(user.thisMonthPartnerUpiShare ?? 0)}
+                        </span>
+                      </article>
+                    )}
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Owner Earning
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(monthOwnerShare)}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(monthOwnerCash)} · U:{" "}
+                        {paiseToRupeesDisplay(monthOwnerUpi)}
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Expense
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-danger tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(monthExpense)}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(monthCashExpense)} · U:{" "}
+                        {paiseToRupeesDisplay(monthUpiExpense)}
+                      </span>
+                    </article>
+
+                    <article
+                      className={cn(
+                        "glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4",
+                        isPartner ? "col-span-2 sm:col-span-1" : ""
+                      )}
+                    >
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Owner Net
+                      </span>
+                      <span
+                        className={cn(
+                          "truncate font-headline text-lg font-bold tabular-nums sm:text-xl",
+                          monthOwnerNet < 0 ? "text-danger" : "text-success"
+                        )}
+                      >
+                        {paiseToRupeesDisplay(monthOwnerNet)}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(monthOwnerCashNet)} · U:{" "}
+                        {paiseToRupeesDisplay(monthOwnerUpiNet)}
+                      </span>
+                    </article>
+                  </div>
+                </div>
+
+                {/* Today's Entry Summary */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Today
+                  </h3>
+                  <div className={statGridClass}>
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Total Collection
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(user.todayCollection ?? 0)}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {user.todayEntriesCount ?? 0} entries
+                      </span>
+                    </article>
+
+                    {isPartner && (
+                      <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                        <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                          Partner Earning
+                        </span>
+                        <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
+                          {paiseToRupeesDisplay(user.todayPartnerShare ?? 0)}
+                        </span>
+                        <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                          C: {paiseToRupeesDisplay(user.todayPartnerCashShare ?? 0)} · U:{" "}
+                          {paiseToRupeesDisplay(user.todayPartnerUpiShare ?? 0)}
+                        </span>
+                      </article>
+                    )}
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Owner Earning
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(todayOwnerShare)}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(todayOwnerCash)} · U:{" "}
+                        {paiseToRupeesDisplay(todayOwnerUpi)}
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Expense
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-danger tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(todayExpense)}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(todayCashExpense)} · U:{" "}
+                        {paiseToRupeesDisplay(todayUpiExpense)}
+                      </span>
+                    </article>
+
+                    <article
+                      className={cn(
+                        "glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4",
+                        isPartner ? "col-span-2 sm:col-span-1" : ""
+                      )}
+                    >
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Owner Net
+                      </span>
+                      <span
+                        className={cn(
+                          "truncate font-headline text-lg font-bold tabular-nums sm:text-xl",
+                          todayOwnerNet < 0 ? "text-danger" : "text-success"
+                        )}
+                      >
+                        {paiseToRupeesDisplay(todayOwnerNet)}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(todayOwnerCashNet)} · U:{" "}
+                        {paiseToRupeesDisplay(todayOwnerUpiNet)}
+                      </span>
+                    </article>
+                  </div>
+                </div>
+
+                <div className="glass-card overflow-hidden">
+                  {entryState.loading || !entryState.items ? (
+                    <div className="flex justify-center p-5">
+                      <Skeleton loaderKey="ownerUserEntries" variant="inline" />
+                    </div>
+                  ) : entryState.items.length === 0 ? (
+                    <p className="py-10 text-center text-sm text-muted-foreground">
+                      No entries from this user today.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="w-full overflow-x-auto scrollbar-thin">
+                        <table className="w-full min-w-[760px] border-collapse text-left">
+                          <thead className="border-b border-border bg-muted/60">
+                            <tr>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Entry ID
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Service
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Customer Ref
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Method
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Amount
+                              </th>
+                              {user.role !== "worker" && (
+                                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                  Partner Share
+                                </th>
+                              )}
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Owner Share
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Time (IST)
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Actions
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/60 tabular-nums">
+                            {entryState.items.map((e) => (
                               <tr
-                                key={t._id}
-                                onClick={() => setViewingTransaction(t)}
+                                key={e._id}
+                                onClick={() => setViewingEntry(e)}
                                 className="cursor-pointer transition-colors hover:bg-muted/40"
                               >
-                                <td className="px-4 py-3.5 font-mono text-xs font-semibold text-primary">
-                                  {t.transactionId}
-                                </td>
-                                <td className="px-4 py-3.5">
-                                  <span
-                                    className={cn(
-                                      "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                                      isPayBingo
-                                        ? "border border-secondary/40 bg-secondary/15 text-secondary"
-                                        : "border border-primary/40 bg-primary/20 text-foreground"
-                                    )}
-                                  >
-                                    {isPayBingo ? "PayBingo" : "Cash to UPI"}
-                                  </span>
-                                </td>
                                 <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
-                                  {t.paybingoTransactionId || "—"}
+                                  #{e._id.slice(-6).toUpperCase()}
+                                </td>
+                                <td className="px-4 py-3.5 text-sm font-medium text-foreground">
+                                  {e.serviceName}
+                                </td>
+                                <td className="px-4 py-3.5 text-sm text-muted-foreground">
+                                  {e.formName || "—"}
                                 </td>
                                 <td className="px-4 py-3.5">
                                   <span
                                     className={cn(
                                       "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase",
-                                      t.chargeMethod === "cash"
+                                      e.paymentMethod === "cash"
                                         ? "border border-success/40 bg-success/15 text-success"
                                         : "border border-secondary/40 bg-secondary/15 text-secondary"
                                     )}
                                   >
-                                    {t.chargeMethod}
+                                    {e.paymentMethod ?? "—"}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-foreground">
-                                  {paiseToRupeesDisplay(t.amount)}
-                                </td>
                                 <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-success">
-                                  {paiseToRupeesDisplay(t.charge)}
-                                  {t.isChargeOverridden && (
-                                    <span className="ml-1.5 rounded bg-warning/15 px-1 py-0.5 text-[10px] font-medium text-warning">
-                                      Edited
-                                    </span>
-                                  )}
+                                  {paiseToRupeesDisplay(e.amount)}
+                                </td>
+                                {user.role !== "worker" && (
+                                  <td className="px-4 py-3.5 text-right font-mono text-sm text-primary">
+                                    {paiseToRupeesDisplay(e.partnerShare)}
+                                  </td>
+                                )}
+                                <td className="px-4 py-3.5 text-right font-mono text-sm text-foreground">
+                                  {paiseToRupeesDisplay(e.ownerShare)}
                                 </td>
                                 <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
-                                  {formatDateTimeIST(t.createdAt)}
+                                  {formatDateTimeIST(e.createdAt)}
                                 </td>
                                 <td
                                   className="whitespace-nowrap px-4 py-3.5 text-right"
@@ -1098,322 +814,593 @@ export default function UserProfilePage() {
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => setViewingTransaction(t)}
-                                    aria-label={`View ${t.transactionId}`}
+                                    onClick={() => setViewingEntry(e)}
+                                    aria-label={`View ${e.serviceName}`}
                                   >
                                     <FiEye className="h-4 w-4" />
                                   </Button>
                                 </td>
                               </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
 
-                    <PaginationBar
-                      page={transactionState.page}
-                      totalPages={transactionState.totalPages}
-                      total={transactionState.total}
-                      loading={transactionState.loading}
-                      onPageChange={loadTransactions}
-                    />
-                  </>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/* Selected Tab: EXPENSE */}
-          {activeTab === "expense" && (
-            <section className="space-y-4">
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="font-title text-lg font-semibold text-foreground">
-                    Today's Expenses
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Showing only today's expenses (15 per page)
-                  </p>
+                      <PaginationBar
+                        page={entryState.page}
+                        totalPages={entryState.totalPages}
+                        total={entryState.total}
+                        loading={entryState.loading}
+                        onPageChange={(p) => loadEntries(p)}
+                      />
+                    </>
+                  )}
                 </div>
-                <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                  Total: {expenseState.total}
-                </span>
-              </div>
+              </section>
+            )}
 
-              {/* This Month's Expense Summary */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  This Month
-                </h3>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <article className="glass-card col-span-2 flex min-w-0 flex-col gap-1 p-3.5 sm:col-span-1 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Total
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-warning tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        monthExpenseSummary?.totalAmount ?? user.thisMonthExpense ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {monthExpenseSummary?.count ?? 0} expenses
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Cash
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        monthExpenseSummary?.cashAmount ?? user.thisMonthCashExpense ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      Paid cash
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      UPI
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        monthExpenseSummary?.upiAmount ?? user.thisMonthUpiExpense ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      Paid UPI
-                    </span>
-                  </article>
-                </div>
-              </div>
-
-              {/* Today's Expense Summary */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Today
-                </h3>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <article className="glass-card col-span-2 flex min-w-0 flex-col gap-1 p-3.5 sm:col-span-1 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Total
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-warning tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        todayExpenseSummary?.totalAmount ?? user.todayExpense ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {todayExpenseSummary?.count ?? 0} expenses
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      Cash
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        todayExpenseSummary?.cashAmount ?? user.todayCashExpense ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      Paid cash
-                    </span>
-                  </article>
-
-                  <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                      UPI
-                    </span>
-                    <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
-                      {paiseToRupeesDisplay(
-                        todayExpenseSummary?.upiAmount ?? user.todayUpiExpense ?? 0
-                      )}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      Paid UPI
-                    </span>
-                  </article>
-                </div>
-              </div>
-
-              <div className="glass-card overflow-hidden">
-                {expenseState.loading || !expenseState.items ? (
-                  <div className="space-y-2 p-5">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Skeleton key={i} className="h-12 rounded-md" />
-                    ))}
+            {/* Selected Tab: TRANSACTION */}
+            {activeTab === "transaction" && (
+              <section className="space-y-4">
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="font-title text-lg font-semibold text-foreground">
+                      Today's Transactions
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Showing only today's transactions (15 per page)
+                    </p>
                   </div>
-                ) : expenseState.items.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-muted-foreground">
-                    No expenses from this user today.
-                  </p>
-                ) : (
-                  <>
-                    <div className="w-full overflow-x-auto scrollbar-thin">
-                      <table className="w-full min-w-[760px] border-collapse text-left">
-                        <thead className="border-b border-border bg-muted/60">
-                          <tr>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Expense ID
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Title
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Category
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Description
-                            </th>
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Method
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Amount
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Time (IST)
-                            </th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              Actions
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/60 tabular-nums">
-                          {expenseState.items.map((ex) => (
-                            <tr
-                              key={ex._id}
-                              onClick={() => setViewingExpense(ex)}
-                              className="cursor-pointer transition-colors hover:bg-muted/40"
-                            >
-                              <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
-                                #{ex._id.slice(-6).toUpperCase()}
-                              </td>
-                              <td className="px-4 py-3.5 text-sm font-medium text-foreground">
-                                {ex.title}
-                              </td>
-                              <td className="px-4 py-3.5">
-                                <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
-                                  {ex.category}
-                                </span>
-                              </td>
-                              <td className="max-w-[220px] truncate px-4 py-3.5 text-sm text-muted-foreground">
-                                {ex.description || "—"}
-                              </td>
-                              <td className="px-4 py-3.5">
-                                <span
-                                  className={cn(
-                                    "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase",
-                                    ex.paymentMethod === "cash"
-                                      ? "border border-success/40 bg-success/15 text-success"
-                                      : "border border-secondary/40 bg-secondary/15 text-secondary"
-                                  )}
-                                >
-                                  {ex.paymentMethod}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-danger">
-                                {paiseToRupeesDisplay(ex.amount)}
-                              </td>
-                              <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
-                                {formatDateTimeIST(ex.createdAt)}
-                              </td>
-                              <td
-                                className="whitespace-nowrap px-4 py-3.5 text-right"
-                                onClick={(ev) => ev.stopPropagation()}
-                              >
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => setViewingExpense(ex)}
-                                  aria-label={`View ${ex.title}`}
-                                >
-                                  <FiEye className="h-4 w-4" />
-                                </Button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                    Total: {transactionState.total}
+                  </span>
+                </div>
+
+                {/* This Month's Transaction Summary */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    This Month
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Volume
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          monthTransactionSummary?.totalAmount ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {monthTransactionSummary?.totalTransactions ?? 0} txns
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Charges
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          monthTransactionSummary?.totalCharge ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(monthTransactionSummary?.cashCharge ?? 0)}{" "}
+                        · U: {paiseToRupeesDisplay(monthTransactionSummary?.upiCharge ?? 0)}
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Cash to UPI
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          monthTransactionSummary?.cashToUpiAmount ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {monthTransactionSummary?.cashToUpiCount ?? 0} txns
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        PayBingo
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          monthTransactionSummary?.paybingoAmount ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {monthTransactionSummary?.paybingoCount ?? 0} txns
+                      </span>
+                    </article>
+                  </div>
+                </div>
+
+                {/* Today's Transaction Summary */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Today
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Volume
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-foreground tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          todayTransactionSummary?.totalAmount ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {todayTransactionSummary?.totalTransactions ?? 0} txns
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Charges
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          todayTransactionSummary?.totalCharge ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+                        C: {paiseToRupeesDisplay(todayTransactionSummary?.cashCharge ?? 0)}{" "}
+                        · U: {paiseToRupeesDisplay(todayTransactionSummary?.upiCharge ?? 0)}
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Cash to UPI
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          todayTransactionSummary?.cashToUpiAmount ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {todayTransactionSummary?.cashToUpiCount ?? 0} txns
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        PayBingo
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-secondary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          todayTransactionSummary?.paybingoAmount ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {todayTransactionSummary?.paybingoCount ?? 0} txns
+                      </span>
+                    </article>
+                  </div>
+                </div>
+
+                <div className="glass-card overflow-hidden">
+                  {transactionState.loading || !transactionState.items ? (
+                    <div className="flex justify-center p-5">
+                      <Skeleton loaderKey="ownerUserTransactions" variant="inline" />
                     </div>
+                  ) : transactionState.items.length === 0 ? (
+                    <p className="py-10 text-center text-sm text-muted-foreground">
+                      No transactions from this user today.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="w-full overflow-x-auto scrollbar-thin">
+                        <table className="w-full min-w-[820px] border-collapse text-left">
+                          <thead className="border-b border-border bg-muted/60">
+                            <tr>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Transaction ID
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Type
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                PayBingo ID
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Charge Method
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Amount
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Service Charge
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Time (IST)
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Actions
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/60 tabular-nums">
+                            {transactionState.items.map((t) => {
+                              const isPayBingo = t.transactionType === "paybingo";
+                              return (
+                                <tr
+                                  key={t._id}
+                                  onClick={() => setViewingTransaction(t)}
+                                  className="cursor-pointer transition-colors hover:bg-muted/40"
+                                >
+                                  <td className="px-4 py-3.5 font-mono text-xs font-semibold text-primary">
+                                    {t.transactionId}
+                                  </td>
+                                  <td className="px-4 py-3.5">
+                                    <span
+                                      className={cn(
+                                        "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                                        isPayBingo
+                                          ? "border border-secondary/40 bg-secondary/15 text-secondary"
+                                          : "border border-primary/40 bg-primary/20 text-foreground"
+                                      )}
+                                    >
+                                      {isPayBingo ? "PayBingo" : "Cash to UPI"}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
+                                    {t.paybingoTransactionId || "—"}
+                                  </td>
+                                  <td className="px-4 py-3.5">
+                                    <span
+                                      className={cn(
+                                        "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase",
+                                        t.chargeMethod === "cash"
+                                          ? "border border-success/40 bg-success/15 text-success"
+                                          : "border border-secondary/40 bg-secondary/15 text-secondary"
+                                      )}
+                                    >
+                                      {t.chargeMethod}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-foreground">
+                                    {paiseToRupeesDisplay(t.amount)}
+                                  </td>
+                                  <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-success">
+                                    {paiseToRupeesDisplay(t.charge)}
+                                    {t.isChargeOverridden && (
+                                      <span className="ml-1.5 rounded bg-warning/15 px-1 py-0.5 text-[10px] font-medium text-warning">
+                                        Edited
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
+                                    {formatDateTimeIST(t.createdAt)}
+                                  </td>
+                                  <td
+                                    className="whitespace-nowrap px-4 py-3.5 text-right"
+                                    onClick={(ev) => ev.stopPropagation()}
+                                  >
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => setViewingTransaction(t)}
+                                      aria-label={`View ${t.transactionId}`}
+                                    >
+                                      <FiEye className="h-4 w-4" />
+                                    </Button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
 
-                    <PaginationBar
-                      page={expenseState.page}
-                      totalPages={expenseState.totalPages}
-                      total={expenseState.total}
-                      loading={expenseState.loading}
-                      onPageChange={loadExpenses}
-                    />
-                  </>
-                )}
-              </div>
-            </section>
-          )}
+                      <PaginationBar
+                        page={transactionState.page}
+                        totalPages={transactionState.totalPages}
+                        total={transactionState.total}
+                        loading={transactionState.loading}
+                        onPageChange={loadTransactions}
+                      />
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
 
-          <EntryDetailsModal
-            entry={viewingEntry}
-            mode="owner"
-            services={services}
-            onClose={() => setViewingEntry(null)}
-            onUpdated={() => {
-              loadEntries(entryState.page);
-              loadUser();
-            }}
-            onDeleted={() => {
-              loadEntries(entryState.page);
-              loadUser();
-            }}
-          />
+            {/* Selected Tab: EXPENSE */}
+            {activeTab === "expense" && (
+              <section className="space-y-4">
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="font-title text-lg font-semibold text-foreground">
+                      Today's Expenses
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Showing only today's expenses (15 per page)
+                    </p>
+                  </div>
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                    Total: {expenseState.total}
+                  </span>
+                </div>
 
-          <TransactionDetailsModal
-            transaction={viewingTransaction}
-            canEdit
-            onClose={() => setViewingTransaction(null)}
-            onUpdated={() => {
-              loadTransactions(transactionState.page);
-              loadUser();
-            }}
-            onDeleted={() => {
-              loadTransactions(transactionState.page);
-              loadUser();
-            }}
-          />
+                {/* This Month's Expense Summary */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    This Month
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <article className="glass-card col-span-2 flex min-w-0 flex-col gap-1 p-3.5 sm:col-span-1 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Total
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-warning tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          monthExpenseSummary?.totalAmount ?? user.thisMonthExpense ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {monthExpenseSummary?.count ?? 0} expenses
+                      </span>
+                    </article>
 
-          <ExpenseDetailsModal
-            expense={viewingExpense}
-            mode="owner"
-            onClose={() => setViewingExpense(null)}
-            onUpdated={() => {
-              loadExpenses(expenseState.page);
-              loadUser();
-            }}
-            onDeleted={() => {
-              loadExpenses(expenseState.page);
-              loadUser();
-            }}
-          />
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Cash
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          monthExpenseSummary?.cashAmount ?? user.thisMonthCashExpense ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        Paid cash
+                      </span>
+                    </article>
 
-          {/* Reset Password Modal */}
-          <Dialog open={resetOpen} onOpenChange={setResetOpen}>
-            <DialogContent className="max-w-md border-border bg-card">
-              <DialogHeader className="border-b border-border pb-3">
-                <DialogTitle className="font-headline text-xl font-semibold">
-                  Reset Password
-                </DialogTitle>
-              </DialogHeader>
-              <ResetPasswordForm
-                userId={user._id}
-                onSuccess={() => setResetOpen(false)}
-              />
-            </DialogContent>
-          </Dialog>
-        </>
-      )}
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        UPI
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          monthExpenseSummary?.upiAmount ?? user.thisMonthUpiExpense ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        Paid UPI
+                      </span>
+                    </article>
+                  </div>
+                </div>
+
+                {/* Today's Expense Summary */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Today
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <article className="glass-card col-span-2 flex min-w-0 flex-col gap-1 p-3.5 sm:col-span-1 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Total
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-warning tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          todayExpenseSummary?.totalAmount ?? user.todayExpense ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {todayExpenseSummary?.count ?? 0} expenses
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        Cash
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-success tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          todayExpenseSummary?.cashAmount ?? user.todayCashExpense ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        Paid cash
+                      </span>
+                    </article>
+
+                    <article className="glass-card flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+                      <span className="truncate text-[11px] font-semibold text-muted-foreground">
+                        UPI
+                      </span>
+                      <span className="truncate font-headline text-lg font-bold text-primary tabular-nums sm:text-xl">
+                        {paiseToRupeesDisplay(
+                          todayExpenseSummary?.upiAmount ?? user.todayUpiExpense ?? 0
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        Paid UPI
+                      </span>
+                    </article>
+                  </div>
+                </div>
+
+                <div className="glass-card overflow-hidden">
+                  {expenseState.loading || !expenseState.items ? (
+                    <div className="flex justify-center p-5">
+                      <Skeleton loaderKey="ownerUserExpenses" variant="inline" />
+                    </div>
+                  ) : expenseState.items.length === 0 ? (
+                    <p className="py-10 text-center text-sm text-muted-foreground">
+                      No expenses from this user today.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="w-full overflow-x-auto scrollbar-thin">
+                        <table className="w-full min-w-[760px] border-collapse text-left">
+                          <thead className="border-b border-border bg-muted/60">
+                            <tr>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Expense ID
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Title
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Category
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Description
+                              </th>
+                              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Method
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Amount
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Time (IST)
+                              </th>
+                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Actions
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/60 tabular-nums">
+                            {expenseState.items.map((ex) => (
+                              <tr
+                                key={ex._id}
+                                onClick={() => setViewingExpense(ex)}
+                                className="cursor-pointer transition-colors hover:bg-muted/40"
+                              >
+                                <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
+                                  #{ex._id.slice(-6).toUpperCase()}
+                                </td>
+                                <td className="px-4 py-3.5 text-sm font-medium text-foreground">
+                                  {ex.title}
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                                    {ex.category}
+                                  </span>
+                                </td>
+                                <td className="max-w-[220px] truncate px-4 py-3.5 text-sm text-muted-foreground">
+                                  {ex.description || "—"}
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span
+                                    className={cn(
+                                      "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase",
+                                      ex.paymentMethod === "cash"
+                                        ? "border border-success/40 bg-success/15 text-success"
+                                        : "border border-secondary/40 bg-secondary/15 text-secondary"
+                                    )}
+                                  >
+                                    {ex.paymentMethod}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-danger">
+                                  {paiseToRupeesDisplay(ex.amount)}
+                                </td>
+                                <td className="px-4 py-3.5 text-right font-mono text-xs text-muted-foreground">
+                                  {formatDateTimeIST(ex.createdAt)}
+                                </td>
+                                <td
+                                  className="whitespace-nowrap px-4 py-3.5 text-right"
+                                  onClick={(ev) => ev.stopPropagation()}
+                                >
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setViewingExpense(ex)}
+                                    aria-label={`View ${ex.title}`}
+                                  >
+                                    <FiEye className="h-4 w-4" />
+                                  </Button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <PaginationBar
+                        page={expenseState.page}
+                        totalPages={expenseState.totalPages}
+                        total={expenseState.total}
+                        loading={expenseState.loading}
+                        onPageChange={loadExpenses}
+                      />
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
+
+            <EntryDetailsModal
+              entry={viewingEntry}
+              mode="owner"
+              services={services}
+              onClose={() => setViewingEntry(null)}
+              onUpdated={() => {
+                loadEntries(entryState.page);
+                loadUser();
+              }}
+              onDeleted={() => {
+                loadEntries(entryState.page);
+                loadUser();
+              }}
+            />
+
+            <TransactionDetailsModal
+              transaction={viewingTransaction}
+              canEdit
+              onClose={() => setViewingTransaction(null)}
+              onUpdated={() => {
+                loadTransactions(transactionState.page);
+                loadUser();
+              }}
+              onDeleted={() => {
+                loadTransactions(transactionState.page);
+                loadUser();
+              }}
+            />
+
+            <ExpenseDetailsModal
+              expense={viewingExpense}
+              mode="owner"
+              onClose={() => setViewingExpense(null)}
+              onUpdated={() => {
+                loadExpenses(expenseState.page);
+                loadUser();
+              }}
+              onDeleted={() => {
+                loadExpenses(expenseState.page);
+                loadUser();
+              }}
+            />
+
+            {/* Reset Password Modal */}
+            <Dialog open={resetOpen} onOpenChange={setResetOpen}>
+              <DialogContent className="max-w-md border-border bg-card">
+                <DialogHeader className="border-b border-border pb-3">
+                  <DialogTitle className="font-headline text-xl font-semibold">
+                    Reset Password
+                  </DialogTitle>
+                </DialogHeader>
+                <ResetPasswordForm
+                  userId={user._id}
+                  onSuccess={() => setResetOpen(false)}
+                />
+              </DialogContent>
+            </Dialog>
+          </>
+        )}
     </div>
   );
 }

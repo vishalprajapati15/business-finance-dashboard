@@ -111,23 +111,7 @@ export default function PartnerDashboardPage() {
     );
   }
 
-  if (!data) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-12 w-72 rounded-md" />
-        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-md" />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-md" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  if (!data) return <Skeleton loaderKey="partnerDashboard" />;
 
   return (
     <div className="space-y-6 pb-4">
@@ -341,9 +325,8 @@ export default function PartnerDashboardPage() {
           </header>
 
           {!recentExpenses ? (
-            <div className="space-y-2">
-              <Skeleton className="h-12 rounded-md" />
-              <Skeleton className="h-12 rounded-md" />
+            <div className="flex justify-center py-4">
+              <Skeleton loaderKey="partnerRecentExpenses" variant="inline" />
             </div>
           ) : recentExpenses.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">

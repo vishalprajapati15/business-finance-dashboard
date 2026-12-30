@@ -299,17 +299,7 @@ export function MyPerformanceView({ role }: { role: "partner" | "worker" }) {
       {error ? (
         <p className="py-12 text-center text-sm text-danger">{error}</p>
       ) : !data && loading ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: isWorker ? 2 : 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-28" />
-            ))}
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Skeleton className="h-72" />
-            <Skeleton className="h-72" />
-          </div>
-        </div>
+        <Skeleton loaderKey="myPerformance" />
       ) : data ? (
         <>
           {/* SECTION 1: My Entries */}

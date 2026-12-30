@@ -181,11 +181,7 @@ export default function OwnerDailyHistoryPage() {
       </div>
 
       {loading && !data ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 w-full" />
-          ))}
-        </div>
+        <Skeleton loaderKey="ownerDailyHistory" />
       ) : error ? (
         <Card>
           <CardContent className="py-8 text-center text-sm text-destructive">

@@ -1,7 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
 import { NAV_LINKS } from "@/data/landing-data";
-import { BrandName } from "@/components/shared/brand-name";
+import { BrandName, BrandLogo } from "@/components/shared/brand-name";
 
 export function LandingFooter() {
     return (
@@ -11,13 +10,7 @@ export function LandingFooter() {
                     <div className="max-w-sm space-y-3">
                         <div className="flex items-center gap-2.5">
                             <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-lg">
-                                <Image
-                                    src="/logo_full.png"
-                                    alt="ByteBahi logo"
-                                    width={32}
-                                    height={32}
-                                    className="h-full w-full scale-125 object-cover"
-                                />
+                                <BrandLogo size="sm" priority={false} />
                             </div>
                             <span className="font-title text-base font-bold text-on-surface">
                                 <BrandName />

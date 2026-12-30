@@ -86,13 +86,7 @@ export default function PartnerTransactionsPage() {
         </div>
       </div>
 
-      {!data ? (
-        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 md:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-24" />
-          ))}
-        </div>
-      ) : (
+      {!data ? <Skeleton loaderKey="partnerTransactions" /> : (
         <>
           <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 md:grid-cols-4">
             <StatCard

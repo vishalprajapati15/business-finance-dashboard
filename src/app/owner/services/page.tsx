@@ -95,13 +95,7 @@ export default function OwnerServicesPage() {
       </section>
 
       {/* Service Cards Grid */}
-      {!services ? (
-        <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-64 rounded-lg" />
-          ))}
-        </section>
-      ) : services.length === 0 ? (
+      {!services ? <Skeleton loaderKey="ownerServices" /> : services.length === 0 ? (
         <div className="glass-card flex flex-col items-center justify-center gap-3 py-14 text-center">
           <p className="text-sm text-muted-foreground">
             No services yet. Create your first digital service to get started.

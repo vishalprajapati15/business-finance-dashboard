@@ -119,13 +119,7 @@ export default function OwnerReportsPage() {
 
       {error ? (
         <p className="py-12 text-center text-sm text-danger">{error}</p>
-      ) : !data ? (
-        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-24" />
-          ))}
-        </div>
-      ) : (
+      ) : !data ? <Skeleton loaderKey="ownerReports" /> : (
         <>
           <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
             <StatCard index={0} label="Total entries" value={String(data.totals.totalEntries)} icon={FiList} accent="secondary" />

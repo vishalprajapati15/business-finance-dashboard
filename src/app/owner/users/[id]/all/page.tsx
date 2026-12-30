@@ -325,10 +325,8 @@ export default function UserAllActivityPage() {
 
                     <div className="glass-card overflow-hidden">
                         {entryState.loading || !entryState.items ? (
-                            <div className="space-y-2 p-5">
-                                {Array.from({ length: 5 }).map((_, i) => (
-                                    <Skeleton key={i} className="h-12 rounded-md" />
-                                ))}
+                            <div className="flex justify-center p-5">
+                                <Skeleton loaderKey="ownerUserEntries" variant="inline" />
                             </div>
                         ) : entryState.items.length === 0 ? (
                             <p className="py-10 text-center text-sm text-muted-foreground">
@@ -452,10 +450,8 @@ export default function UserAllActivityPage() {
                     </h2>
                     <div className="glass-card overflow-hidden">
                         {transactionState.loading || !transactionState.items ? (
-                            <div className="space-y-2 p-5">
-                                {Array.from({ length: 5 }).map((_, i) => (
-                                    <Skeleton key={i} className="h-12 rounded-md" />
-                                ))}
+                            <div className="flex justify-center p-5">
+                                <Skeleton loaderKey="ownerUserTransactions" variant="inline" />
                             </div>
                         ) : transactionState.items.length === 0 ? (
                             <p className="py-10 text-center text-sm text-muted-foreground">
@@ -581,10 +577,8 @@ export default function UserAllActivityPage() {
                     </h2>
                     <div className="glass-card overflow-hidden">
                         {expenseState.loading || !expenseState.items ? (
-                            <div className="space-y-2 p-5">
-                                {Array.from({ length: 5 }).map((_, i) => (
-                                    <Skeleton key={i} className="h-12 rounded-md" />
-                                ))}
+                            <div className="flex justify-center p-5">
+                                <Skeleton loaderKey="ownerUserExpenses" variant="inline" />
                             </div>
                         ) : expenseState.items.length === 0 ? (
                             <p className="py-10 text-center text-sm text-muted-foreground">

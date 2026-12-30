@@ -211,13 +211,7 @@ export default function OwnerUsersPage() {
 
       {/* Users Table */}
       <section className="glass-card overflow-hidden">
-        {!users ? (
-          <div className="space-y-3 p-5">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-14 rounded-md" />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
+        {!users ? <Skeleton loaderKey="ownerUsers" /> : filtered.length === 0 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">
             {search.trim()
               ? "No team members match your search."

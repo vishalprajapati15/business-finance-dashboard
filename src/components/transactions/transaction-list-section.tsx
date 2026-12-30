@@ -400,13 +400,11 @@ export function TransactionListSection({
               </TableHeader>
               <TableBody>
                 {transactions === null ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={11}>
-                        <Skeleton className="h-6 w-full" />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  <TableRow>
+                    <TableCell colSpan={11} className="py-8 text-center">
+                      <Skeleton loaderKey="transactionListTable" variant="inline" />
+                    </TableCell>
+                  </TableRow>
                 ) : transactions.length === 0 ? (
                   <TableRow>
                     <TableCell

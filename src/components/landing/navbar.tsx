@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { FiMenu, FiX, FiLogIn, FiUserPlus } from "react-icons/fi";
 import { Button } from "@/components/ui/button";
 import { NAV_LINKS } from "@/data/landing-data";
 import { SMOOTH_EASE } from "@/components/shared/motion-primitives"
-import { BrandName } from "@/components/shared/brand-name";
+import { BrandName, BrandLogo } from "@/components/shared/brand-name";
 
 export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -23,14 +22,7 @@ export function LandingNavbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5">
           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg shadow-glow">
-            <Image
-              src="/logo_full.png"
-              alt="ByteBahi logo"
-              width={36}
-              height={36}
-              priority
-              className="h-full w-full scale-125 object-cover"
-            />
+            <BrandLogo size="md" />
           </div>
           <div className="leading-tight">
             <p className="font-title text-base font-bold tracking-tight text-on-surface">

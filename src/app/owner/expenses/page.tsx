@@ -197,184 +197,174 @@ export default function OwnerExpensesPage() {
         </div>
       )}
 
-      {!data ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
-            {Array.from({ length: 7 }).map((_, i) => (
-              <Skeleton key={i} className="h-20 rounded-md" />
-            ))}
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Skeleton className="h-72 rounded-lg" />
-            <Skeleton className="h-72 rounded-lg" />
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* Custom / Selected Range Banner */}
-          {data.custom && (
-            <section className="glass-card space-y-3 border-primary/40 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-title text-sm font-semibold text-foreground">
-                  Selected Range Summary ({dateFrom} to {dateTo})
-                </h2>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {data.custom.expenseCount} expense items
+      {!data ?
+        <Skeleton loaderKey="ownerExpenses" />
+        : (
+          <>
+            {/* Custom / Selected Range Banner */}
+            {data.custom && (
+              <section className="glass-card space-y-3 border-primary/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-title text-sm font-semibold text-foreground">
+                    Selected Range Summary ({dateFrom} to {dateTo})
+                  </h2>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {data.custom.expenseCount} expense items
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 tabular-nums">
+                  <div className="rounded-md border border-border bg-background/50 p-3">
+                    <p className="text-xs text-muted-foreground">Range Revenue</p>
+                    <p className="mt-0.5 font-mono text-base font-semibold text-primary">
+                      {paiseToRupeesDisplay(data.custom.revenue)}
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-border bg-background/50 p-3">
+                    <p className="text-xs text-muted-foreground">Range Expenses</p>
+                    <p className="mt-0.5 font-mono text-base font-semibold text-danger">
+                      {paiseToRupeesDisplay(data.custom.expenses)}
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-border bg-background/50 p-3">
+                    <p className="text-xs text-muted-foreground">Cash Expenses</p>
+                    <p className="mt-0.5 font-mono text-base font-semibold text-warning">
+                      {paiseToRupeesDisplay(data.custom.cashExpenses)}
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-border bg-background/50 p-3">
+                    <p className="text-xs text-muted-foreground">UPI Expenses</p>
+                    <p className="mt-0.5 font-mono text-base font-semibold text-warning">
+                      {paiseToRupeesDisplay(data.custom.upiExpenses)}
+                    </p>
+                  </div>
+                  <div className="col-span-2 rounded-md border border-border bg-background/50 p-3 sm:col-span-1">
+                    <p className="text-xs text-muted-foreground">Net Collection</p>
+                    <p className="mt-0.5 font-mono text-base font-semibold text-success">
+                      {paiseToRupeesDisplay(data.custom.netCollection)}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* 7 Summary Cards */}
+            <section className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 tabular-nums">
+              <article className="glass-card flex flex-col gap-1 p-3.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Today&apos;s Total
                 </span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 tabular-nums">
-                <div className="rounded-md border border-border bg-background/50 p-3">
-                  <p className="text-xs text-muted-foreground">Range Revenue</p>
-                  <p className="mt-0.5 font-mono text-base font-semibold text-primary">
-                    {paiseToRupeesDisplay(data.custom.revenue)}
-                  </p>
-                </div>
-                <div className="rounded-md border border-border bg-background/50 p-3">
-                  <p className="text-xs text-muted-foreground">Range Expenses</p>
-                  <p className="mt-0.5 font-mono text-base font-semibold text-danger">
-                    {paiseToRupeesDisplay(data.custom.expenses)}
-                  </p>
-                </div>
-                <div className="rounded-md border border-border bg-background/50 p-3">
-                  <p className="text-xs text-muted-foreground">Cash Expenses</p>
-                  <p className="mt-0.5 font-mono text-base font-semibold text-warning">
-                    {paiseToRupeesDisplay(data.custom.cashExpenses)}
-                  </p>
-                </div>
-                <div className="rounded-md border border-border bg-background/50 p-3">
-                  <p className="text-xs text-muted-foreground">UPI Expenses</p>
-                  <p className="mt-0.5 font-mono text-base font-semibold text-warning">
-                    {paiseToRupeesDisplay(data.custom.upiExpenses)}
-                  </p>
-                </div>
-                <div className="col-span-2 rounded-md border border-border bg-background/50 p-3 sm:col-span-1">
-                  <p className="text-xs text-muted-foreground">Net Collection</p>
-                  <p className="mt-0.5 font-mono text-base font-semibold text-success">
-                    {paiseToRupeesDisplay(data.custom.netCollection)}
-                  </p>
-                </div>
-              </div>
+                <span className="font-title text-lg font-semibold text-danger">
+                  {paiseToRupeesDisplay(data.today.expenses)}
+                </span>
+              </article>
+
+              <article className="glass-card flex flex-col gap-1 p-3.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Cash Expenses
+                </span>
+                <span className="font-title text-lg font-semibold text-warning">
+                  {paiseToRupeesDisplay(data.today.cashExpenses)}
+                </span>
+              </article>
+
+              <article className="glass-card flex flex-col gap-1 p-3.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  UPI Expenses
+                </span>
+                <span className="font-title text-lg font-semibold text-warning">
+                  {paiseToRupeesDisplay(data.today.upiExpenses)}
+                </span>
+              </article>
+
+              <article className="glass-card flex flex-col gap-1 p-3.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  This Month
+                </span>
+                <span className="font-title text-lg font-semibold text-danger">
+                  {paiseToRupeesDisplay(data.month.expenses)}
+                </span>
+              </article>
+
+              <article className="glass-card flex flex-col gap-1 border-primary/40 p-3.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Net Cash Today
+                </span>
+                <span className="font-title text-lg font-semibold text-foreground">
+                  {paiseToRupeesDisplay(data.today.netCash)}
+                </span>
+              </article>
+
+              <article className="glass-card flex flex-col gap-1 border-primary/40 p-3.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Net UPI Today
+                </span>
+                <span className="font-title text-lg font-semibold text-foreground">
+                  {paiseToRupeesDisplay(data.today.netUpi)}
+                </span>
+              </article>
+
+              <article className="glass-card col-span-2 flex flex-col gap-1 border-primary/50 p-3.5 md:col-span-1">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Net Collection
+                </span>
+                <span className="font-title text-lg font-semibold text-success">
+                  {paiseToRupeesDisplay(data.today.netCollection)}
+                </span>
+              </article>
             </section>
-          )}
 
-          {/* 7 Summary Cards */}
-          <section className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 tabular-nums">
-            <article className="glass-card flex flex-col gap-1 p-3.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                Today&apos;s Total
-              </span>
-              <span className="font-title text-lg font-semibold text-danger">
-                {paiseToRupeesDisplay(data.today.expenses)}
-              </span>
-            </article>
+            {/* Charts Grid */}
+            <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <article className="glass-card flex flex-col gap-4 p-5">
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-title text-base font-semibold text-foreground">
+                    Daily Revenue vs Expense (Last 7 Days)
+                  </h2>
+                  <div className="flex items-center gap-3 text-xs font-semibold">
+                    <span className="text-success">● Revenue</span>
+                    <span className="text-danger">● Expense</span>
+                  </div>
+                </header>
+                <DailyRevenueExpenseChart
+                  data={data.charts.dailyRevenueVsExpense}
+                />
+              </article>
 
-            <article className="glass-card flex flex-col gap-1 p-3.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                Cash Expenses
-              </span>
-              <span className="font-title text-lg font-semibold text-warning">
-                {paiseToRupeesDisplay(data.today.cashExpenses)}
-              </span>
-            </article>
+              <article className="glass-card flex flex-col gap-4 p-5">
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-title text-base font-semibold text-foreground">
+                    Expense Category Breakdown (This Month)
+                  </h2>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    Cash {paymentSplitPct.cashPct}% · UPI {paymentSplitPct.upiPct}
+                    %
+                  </span>
+                </header>
+                <ExpenseCategoryBarChart data={data.charts.categoryBreakdown} />
+              </article>
 
-            <article className="glass-card flex flex-col gap-1 p-3.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                UPI Expenses
-              </span>
-              <span className="font-title text-lg font-semibold text-warning">
-                {paiseToRupeesDisplay(data.today.upiExpenses)}
-              </span>
-            </article>
+              <article className="glass-card flex flex-col gap-4 p-5">
+                <header>
+                  <h2 className="font-title text-base font-semibold text-foreground">
+                    Monthly Expense Trends (Last 6 Months)
+                  </h2>
+                </header>
+                <MonthlyExpenseTrendChart
+                  data={data.charts.monthlyExpenseTrends}
+                />
+              </article>
 
-            <article className="glass-card flex flex-col gap-1 p-3.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                This Month
-              </span>
-              <span className="font-title text-lg font-semibold text-danger">
-                {paiseToRupeesDisplay(data.month.expenses)}
-              </span>
-            </article>
-
-            <article className="glass-card flex flex-col gap-1 border-primary/40 p-3.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                Net Cash Today
-              </span>
-              <span className="font-title text-lg font-semibold text-foreground">
-                {paiseToRupeesDisplay(data.today.netCash)}
-              </span>
-            </article>
-
-            <article className="glass-card flex flex-col gap-1 border-primary/40 p-3.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                Net UPI Today
-              </span>
-              <span className="font-title text-lg font-semibold text-foreground">
-                {paiseToRupeesDisplay(data.today.netUpi)}
-              </span>
-            </article>
-
-            <article className="glass-card col-span-2 flex flex-col gap-1 border-primary/50 p-3.5 md:col-span-1">
-              <span className="text-xs font-medium text-muted-foreground">
-                Net Collection
-              </span>
-              <span className="font-title text-lg font-semibold text-success">
-                {paiseToRupeesDisplay(data.today.netCollection)}
-              </span>
-            </article>
-          </section>
-
-          {/* Charts Grid */}
-          <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <article className="glass-card flex flex-col gap-4 p-5">
-              <header className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-title text-base font-semibold text-foreground">
-                  Daily Revenue vs Expense (Last 7 Days)
-                </h2>
-                <div className="flex items-center gap-3 text-xs font-semibold">
-                  <span className="text-success">● Revenue</span>
-                  <span className="text-danger">● Expense</span>
-                </div>
-              </header>
-              <DailyRevenueExpenseChart
-                data={data.charts.dailyRevenueVsExpense}
-              />
-            </article>
-
-            <article className="glass-card flex flex-col gap-4 p-5">
-              <header className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-title text-base font-semibold text-foreground">
-                  Expense Category Breakdown (This Month)
-                </h2>
-                <span className="font-mono text-xs text-muted-foreground">
-                  Cash {paymentSplitPct.cashPct}% · UPI {paymentSplitPct.upiPct}
-                  %
-                </span>
-              </header>
-              <ExpenseCategoryBarChart data={data.charts.categoryBreakdown} />
-            </article>
-
-            <article className="glass-card flex flex-col gap-4 p-5">
-              <header>
-                <h2 className="font-title text-base font-semibold text-foreground">
-                  Monthly Expense Trends (Last 6 Months)
-                </h2>
-              </header>
-              <MonthlyExpenseTrendChart
-                data={data.charts.monthlyExpenseTrends}
-              />
-            </article>
-
-            <article className="glass-card flex flex-col gap-4 p-5">
-              <header>
-                <h2 className="font-title text-base font-semibold text-foreground">
-                  Cash vs UPI Expenses (This Month)
-                </h2>
-              </header>
-              <ExpensePaymentPieChart data={data.charts.paymentDistribution} />
-            </article>
-          </section>
-        </>
-      )}
+              <article className="glass-card flex flex-col gap-4 p-5">
+                <header>
+                  <h2 className="font-title text-base font-semibold text-foreground">
+                    Cash vs UPI Expenses (This Month)
+                  </h2>
+                </header>
+                <ExpensePaymentPieChart data={data.charts.paymentDistribution} />
+              </article>
+            </section>
+          </>
+        )}
 
       {/* Searchable Expense History */}
       <ExpenseListSection
