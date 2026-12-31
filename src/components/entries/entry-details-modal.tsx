@@ -91,6 +91,12 @@ export function EntryDetailsModal({
       ? entry.createdBy.name
       : "—";
 
+  const selectedService = services.find((s) => s._id === serviceId);
+  const allowedPaymentMethods: ("cash" | "upi")[] = selectedService?.allowedPaymentMethods?.length
+    ? selectedService.allowedPaymentMethods
+    : ["cash", "upi"];
+  const selectableServices = services.filter((s) => s.isActive || s._id === entry.serviceId);
+
   async function copyId(value: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -335,9 +341,10 @@ export function EntryDetailsModal({
                   <SelectValue placeholder="Select a service" />
                 </SelectTrigger>
                 <SelectContent>
-                  {services.map((s) => (
-                    <SelectItem key={s._id} value={s._id}>
+                  {selectableServices.map((s) => (
+                    <SelectItem key={s._id} value={s._id} disabled={!s.isActive}>
                       {s.serviceName}
+                      {!s.isActive ? " (Inactive)" : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -370,9 +377,9 @@ export function EntryDetailsModal({
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
+                  disabled={!allowedPaymentMethods.includes("cash")}
                   onClick={() => setPaymentMethod("cash")}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+                  className={cn("flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                     paymentMethod === "cash"
                       ? "border-success bg-success/15 text-success"
                       : "border-border bg-white/5 text-muted-foreground hover:text-foreground"
@@ -383,9 +390,9 @@ export function EntryDetailsModal({
                 </button>
                 <button
                   type="button"
+                  disabled={!allowedPaymentMethods.includes("upi")}
                   onClick={() => setPaymentMethod("upi")}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+                  className={cn("flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                     paymentMethod === "upi"
                       ? "border-primary bg-primary/15 text-primary"
                       : "border-border bg-white/5 text-muted-foreground hover:text-foreground"

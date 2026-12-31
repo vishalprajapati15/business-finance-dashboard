@@ -16,7 +16,7 @@ export async function POST(
     assertValidObjectId(id, "user ID");
     await dbConnect();
 
-    const user = await User.findById(id);
+    const user = await User.findOne({ _id: id, shopId: session.shopId });
     if (!user) throw new ApiError("User not found.", 404);
     assertSameShop(session, user.shopId.toString());
     if (user.role === "owner") throw new ApiError("Cannot reset the owner's own password here.", 403);

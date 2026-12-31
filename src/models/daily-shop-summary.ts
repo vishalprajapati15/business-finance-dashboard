@@ -47,6 +47,10 @@ export interface IDailyShopSummary extends Document {
   totalTransactionCharge: number;
   totalTransactionChargeCash: number;
   totalTransactionChargeUpi: number;
+  entryCount: number;
+  totalTransactions: number;
+  cashToUpiCount: number;
+  paybingoCount: number;
 
   snapshotAt: Date;
   source: DailySummarySource;

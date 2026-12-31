@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, Commissioner, Spline_Sans_Mono } from "next/font/google";
+import { FiCheckSquare, FiAlertCircle } from "react-icons/fi";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -45,11 +46,19 @@ export default function RootLayout({
         <Toaster
           theme="dark"
           position="top-right"
+          icons={{
+            success: <FiCheckSquare className="h-5 w-5 shrink-0 text-success" />,
+            error: <FiAlertCircle className="h-5 w-5 shrink-0 text-danger" />,
+          }}
           toastOptions={{
-            style: {
-              background: "#0C1530",
-              border: "1px solid rgba(122,152,224,0.22)",
-              color: "#F8FAFC",
+            unstyled: false,
+            classNames: {
+              toast:
+                "!bg-surface !border !border-border !text-foreground shadow-card",
+              success:
+                "!bg-success/15 !border-success/50 !text-success [&_[data-title]]:!text-foreground [&_[data-description]]:!text-foreground/80",
+              error:
+                "!bg-danger/15 !border-danger/50 !text-danger [&_[data-title]]:!text-foreground [&_[data-description]]:!text-foreground/80",
             },
           }}
         />

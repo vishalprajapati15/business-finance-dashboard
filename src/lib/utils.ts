@@ -17,3 +17,11 @@ export function paiseToRupeesDisplay(paise: number): string {
 export function rupeesToPaise(rupees: number): number {
   return Math.round(rupees * 100);
 }
+
+export function escapeCsvCell(value: unknown): string {
+  let str = String(value ?? "");
+  if (/^\s*[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}

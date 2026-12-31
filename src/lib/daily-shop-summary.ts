@@ -17,14 +17,15 @@ import {
   generatePartnerDailyEarningsPdfBuffer,
 } from "@/lib/pdf-reports";
 import CronJobRun from "@/models/cron-job-run";
-import { getCustomRangeIST, getTodayDateStrIST } from "@/lib/date-utils";
+import { getCustomRangeIST, getTodayDateStrIST, isValidCalendarDate } from "@/lib/date-utils";
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const JOB_NAME = "daily-shop-summary";
+const STALE_RUN_MS = 15 * 60 * 1000; // 15 minutes
 
 export function assertValidDateKey(dateKey: string): void {
-  if (!DATE_KEY_RE.test(dateKey)) {
-    throw new Error("Invalid date format. Expected YYYY-MM-DD.");
+  if (!isValidCalendarDate(dateKey)) {
+    throw new Error("Invalid calendar date. Expected YYYY-MM-DD.");
   }
 }
 
@@ -44,6 +45,7 @@ export async function generateDailyShopSummary(
 
   const [entryAgg, expenseAgg, txnAgg] = await Promise.all([
     Entry.aggregate<{
+      entryCount: number;
       totalCollection: number;
       cashCollection: number;
       upiCollection: number;
@@ -53,6 +55,7 @@ export async function generateDailyShopSummary(
         {
           $group: {
             _id: null,
+            entryCount: { $sum: 1 },
             totalCollection: { $sum: "$amount" },
             cashCollection: {
               $sum: { $cond: [{ $eq: ["$paymentMethod", "cash"] }, "$amount", 0] },
@@ -88,6 +91,9 @@ export async function generateDailyShopSummary(
       aggOptions
     ),
     Transaction.aggregate<{
+      totalTransactions: number;
+      cashToUpiCount: number;
+      paybingoCount: number;
       cashToUpiAmount: number;
       paybingoAmount: number;
       totalCharge: number;
@@ -99,6 +105,9 @@ export async function generateDailyShopSummary(
         {
           $group: {
             _id: null,
+            totalTransactions: { $sum: 1 },
+            cashToUpiCount: { $sum: { $cond: [{ $eq: ["$transactionType", "cash_to_upi"] }, 1, 0] } },
+            paybingoCount: { $sum: { $cond: [{ $eq: ["$transactionType", "paybingo"] }, 1, 0] } },
             cashToUpiAmount: {
               $sum: {
                 $cond: [{ $eq: ["$transactionType", "cash_to_upi"] }, "$amount", 0],
@@ -124,6 +133,7 @@ export async function generateDailyShopSummary(
   ]);
 
   const entryRow = entryAgg[0] ?? {
+    entryRow: 0,
     totalCollection: 0,
     cashCollection: 0,
     upiCollection: 0,
@@ -134,6 +144,9 @@ export async function generateDailyShopSummary(
     upiExpenses: 0,
   };
   const txnRow = txnAgg[0] ?? {
+    totalTransactions: 0,
+    cashToUpiCount: 0,
+    paybingoCount: 0,
     cashToUpiAmount: 0,
     paybingoAmount: 0,
     totalCharge: 0,
@@ -177,6 +190,10 @@ export async function generateDailyShopSummary(
         totalTransactionCharge,
         totalTransactionChargeCash,
         totalTransactionChargeUpi,
+        entryCount: entryRow.entryCount,
+        totalTransactions: txnRow.totalTransactions,
+        cashToUpiCount: txnRow.cashToUpiCount,
+        paybingoCount: txnRow.paybingoCount,
         snapshotAt: new Date(),
         source,
       },
@@ -404,19 +421,37 @@ export async function generateDailySummariesForAllShops(
   assertValidDateKey(dateKey);
 
   if (source === "cron") {
+    const staleCutoff = new Date(Date.now() - STALE_RUN_MS);
     try {
-      await CronJobRun.create({
-        jobName: JOB_NAME,
-        dateKey,
-        status: "running",
-        startedAt: new Date(),
-      });
+      const claimed = await CronJobRun.findOneAndUpdate(
+        {
+          jobName: JOB_NAME,
+          dateKey,
+          $or: [
+            { status: "failed" },
+            { status: "running", startedAt: { $lt: staleCutoff } },
+          ],
+        },
+        {
+          $set: { status: "running", startedAt: new Date(), error: undefined, finishedAt: undefined },
+        },
+        { new: true }
+      );
+
+      if (!claimed) {
+        await CronJobRun.create({
+          jobName: JOB_NAME,
+          dateKey,
+          status: "running",
+          startedAt: new Date(),
+        });
+      }
     } catch (err: unknown) {
       if (typeof err === "object" && err !== null && "code" in err && err.code === 11000) {
         return {
           dateKey,
           skipped: true,
-          reason: `Cron job already ran or is running for ${dateKey}.`,
+          reason: `Cron job already completed or is actively running for ${dateKey}.`,
           totalShops: 0,
           succeeded: 0,
           failed: [],
@@ -462,7 +497,16 @@ export async function generateDailySummariesForAllShops(
     });
   } catch (err) {
     if (source === "cron") {
-      await CronJobRun.deleteOne({ jobName: JOB_NAME, dateKey }).catch(() => { });
+      await CronJobRun.updateOne(
+        { jobName: JOB_NAME, dateKey },
+        {
+          $set: {
+            status: "failed",
+            finishedAt: new Date(),
+            error: err instanceof Error ? err.message : String(err),
+          },
+        }
+      ).catch(() => { });
     }
     throw err;
   } finally {

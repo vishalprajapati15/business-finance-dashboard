@@ -4,7 +4,7 @@ import dbConnect from "@/lib/mongodb";
 import Expense, { EXPENSE_CATEGORIES } from "@/models/Expense";
 import User from "@/models/User";
 import { createExpenseSchema } from "@/lib/validations/expense";
-import { rupeesToPaise } from "@/lib/utils";
+import { rupeesToPaise, escapeCsvCell } from "@/lib/utils";
 import {
   getTodayRangeIST,
   getYesterdayRangeIST,
@@ -129,10 +129,7 @@ export async function GET(req: NextRequest) {
         formatDateIST(e.createdAt),
         formatTimeIST(e.createdAt),
       ]);
-      const csv = [header, ...rows]
-        .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-        .join("\n");
-
+      const csv = [header, ...rows].map((r) => r.map(escapeCsvCell).join(",")).join("\n");
       return new NextResponse(csv, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
@@ -147,8 +144,8 @@ export async function GET(req: NextRequest) {
     const page = Math.max(1, Number.isNaN(parsedPage) ? 1 : parsedPage);
     const limit = Math.min(100, Math.max(1, Number.isNaN(parsedLimit) ? 20 : parsedLimit));
     const skip = !Number.isNaN(parsedOffset) && parsedOffset >= 0
-        ? parsedOffset
-        : (page - 1) * limit;
+      ? parsedOffset
+      : (page - 1) * limit;
 
     const [expenses, summaryAgg] = await Promise.all([
       Expense.find(filter)

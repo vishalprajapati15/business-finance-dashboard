@@ -52,7 +52,15 @@ TransactionSchema.index({ shopId: 1, createdAt: -1 });
 TransactionSchema.index({ shopId: 1, userId: 1, createdAt: -1 });
 TransactionSchema.index({ shopId: 1, transactionType: 1, createdAt: -1 });
 TransactionSchema.index({ shopId: 1, chargeMethod: 1, createdAt: -1 });
-TransactionSchema.index({ shopId: 1, paybingoTransactionId: 1 }, { sparse: true });
-
+TransactionSchema.index(
+  { shopId: 1, paybingoTransactionId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      transactionType: "paybingo",
+      paybingoTransactionId: { $type: "string", $gt: "" },
+    },
+  }
+);
 export default (mongoose.models.Transaction as Model<ITransaction>) ||
   mongoose.model<ITransaction>("Transaction", TransactionSchema);

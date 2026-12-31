@@ -28,7 +28,7 @@ export async function GET(
 
     await dbConnect();
 
-    const user = await User.findById(id).lean();
+    const user = await User.findOne({ _id: id, shopId: session.shopId }).lean();
 
     if (!user) {
       throw new ApiError("User not found.", 404);
@@ -167,7 +167,7 @@ export async function PATCH(
 
     await dbConnect();
 
-    const user = await User.findById(id);
+    const user = await User.findOne({ _id: id, shopId: session.shopId });
 
     if (!user) {
       throw new ApiError("User not found.", 404);

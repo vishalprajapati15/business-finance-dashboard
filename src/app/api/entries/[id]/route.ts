@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import dbConnect from "@/lib/mongodb";
 import Entry from "@/models/Entry";
 import Service from "@/models/Service";
 import User from "@/models/User";
+import AuditLog from "@/models/AuditLog";
 import { updateEntrySchema } from "@/lib/validations/entry";
 import { calculateShares } from "@/lib/calculations";
 import { rupeesToPaise } from "@/lib/utils";
@@ -31,7 +33,7 @@ export async function GET(
         ? "-partnerShare -ownerShare -partnerSharePercentageSnapshot -serviceTypeSnapshot"
         : undefined;
 
-    const entry = await Entry.findById(id, projection)
+    const entry = await Entry.findOne({ _id: id, shopId: session.shopId }, projection)
       .populate({
         path: "createdBy",
         model: User,
@@ -75,7 +77,7 @@ export async function PATCH(
     assertValidObjectId(id, "entry ID");
     await dbConnect();
 
-    const entry = await Entry.findById(id);
+    const entry = await Entry.findOne({ _id: id, shopId: session.shopId });
     if (!entry) {
       throw new ApiError("Entry not found.", 404);
     }
@@ -88,10 +90,19 @@ export async function PATCH(
       throw new ApiError(parsed.error.issues[0]?.message ?? "Invalid entry update input.", 422);
     }
 
+    const before = entry.toObject();
+
+    const targetServiceId =
+      parsed.data.serviceId !== undefined ? parsed.data.serviceId : entry.serviceId.toString();
+    assertValidObjectId(targetServiceId, "service ID");
+
+    const service = await Service.findOne({ _id: targetServiceId, shopId: session.shopId });
+    if (!service) throw new ApiError("Service not found.", 404);
+
     if (parsed.data.serviceId !== undefined && parsed.data.serviceId !== entry.serviceId.toString()) {
-      assertValidObjectId(parsed.data.serviceId, "service ID");
-      const service = await Service.findOne({ _id: parsed.data.serviceId, shopId: session.shopId });
-      if (!service) throw new ApiError("Service not found.", 404);
+      if (!service.isActive) {
+        throw new ApiError("This service is inactive and cannot be selected.", 400);
+      }
       entry.serviceId = service._id;
       entry.serviceName = service.serviceName;
       entry.serviceTypeSnapshot = service.serviceType;
@@ -102,6 +113,13 @@ export async function PATCH(
       entry.formName = parsed.data.formName.trim() || undefined;
     }
 
+    const nextPaymentMethod = parsed.data.paymentMethod ?? entry.paymentMethod;
+    const allowedMethods = service.allowedPaymentMethods?.length
+      ? service.allowedPaymentMethods
+      : ["cash", "upi"];
+    if (!nextPaymentMethod || !allowedMethods.includes(nextPaymentMethod)) {
+      throw new ApiError("This payment method is not enabled for the selected service.", 422);
+    }
     if (parsed.data.paymentMethod !== undefined) {
       entry.paymentMethod = parsed.data.paymentMethod;
     }
@@ -125,6 +143,19 @@ export async function PATCH(
     entry.ownerShare = ownerShare;
 
     await entry.save();
+
+    await AuditLog.create({
+      shopId: entry.shopId,
+      entityType: "entry",
+      entityId: entry._id,
+      action: "update",
+      actorId: new mongoose.Types.ObjectId(session.userId),
+      actorName: session.name,
+      actorRole: session.role,
+      before: before as unknown as Record<string, unknown>,
+      after: entry.toObject() as unknown as Record<string, unknown>,
+    });
+
     await entry.populate({ path: "createdBy", model: User, select: "name role" });
 
     return NextResponse.json({ entry: entry.toObject() });
@@ -143,12 +174,23 @@ export async function DELETE(
     assertValidObjectId(id, "entry ID");
     await dbConnect();
 
-    const entry = await Entry.findById(id);
+    const entry = await Entry.findOne({ _id: id, shopId: session.shopId });
     if (!entry) {
       throw new ApiError("Entry not found.", 404);
     }
 
     assertSameShop(session, entry.shopId.toString());
+
+    await AuditLog.create({
+      shopId: entry.shopId,
+      entityType: "entry",
+      entityId: entry._id,
+      action: "delete",
+      actorId: new mongoose.Types.ObjectId(session.userId),
+      actorName: session.name,
+      actorRole: session.role,
+      before: entry.toObject() as unknown as Record<string, unknown>,
+    });
 
     await entry.deleteOne();
 

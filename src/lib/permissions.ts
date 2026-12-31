@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession, type SessionPayload } from "@/lib/auth";
-import type { UserRole } from "@/models/User";
+import dbConnect from "@/lib/mongodb";
+import User, { type UserRole } from "@/models/User";
 import mongoose from "mongoose";
 
 export class ApiError extends Error {
@@ -11,16 +12,35 @@ export class ApiError extends Error {
   }
 }
 
-
 export async function requireSession(allowedRoles?: UserRole[]): Promise<SessionPayload> {
   const session = await getSession();
   if (!session) {
     throw new ApiError("Not authenticated.", 401);
   }
-  if (allowedRoles && !allowedRoles.includes(session.role)) {
+
+  await dbConnect();
+  const user = await User.findById(session.userId)
+    .select("role shopId name mobile username isActive")
+    .lean();
+
+  if (!user || !user.isActive) {
+    throw new ApiError("Your account is inactive or unavailable.", 401);
+  }
+
+  const liveSession: SessionPayload = {
+    userId: user._id.toString(),
+    shopId: user.shopId.toString(),
+    role: user.role,
+    name: user.name,
+    mobile: user.mobile,
+    ...(user.username ? { username: user.username } : {}),
+  };
+
+  if (allowedRoles && !allowedRoles.includes(liveSession.role)) {
     throw new ApiError("You do not have permission to perform this action.", 403);
   }
-  return session;
+
+  return liveSession;
 }
 
 export function assertSameShop(session: SessionPayload, resourceShopId: string) {

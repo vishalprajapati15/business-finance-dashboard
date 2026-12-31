@@ -14,7 +14,7 @@ export async function PATCH(
     assertValidObjectId(id, "service ID");
     await dbConnect();
 
-    const service = await Service.findById(id);
+    const service = await Service.findOne({ _id: id, shopId: session.shopId });
     if (!service) throw new ApiError("Service not found.", 404);
     assertSameShop(session, service.shopId.toString());
 
@@ -43,12 +43,10 @@ export async function DELETE(
     assertValidObjectId(id, "service ID");
     await dbConnect();
 
-    const service = await Service.findById(id);
+    const service = await Service.findOne({ _id: id, shopId: session.shopId }) ;
     if (!service) throw new ApiError("Service not found.", 404);
     assertSameShop(session, service.shopId.toString());
 
-    // Soft-delete: entries reference this service, so we deactivate rather
-    // than hard-delete to keep historical entries intact and queryable.
     service.isActive = false;
     await service.save();
 

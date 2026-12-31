@@ -25,7 +25,7 @@ export async function GET(
     assertValidObjectId(id, "transaction ID");
     await dbConnect();
 
-    const transaction = await Transaction.findById(id).lean();
+    const transaction = await Transaction.findOne({ _id: id, shopId: session.shopId }).lean();
     if (!transaction) {
       throw new ApiError("Transaction not found.", 404);
     }
@@ -65,7 +65,7 @@ export async function PATCH(
       throw new ApiError("Invalid shop context.", 403);
     }
 
-    const transaction = await Transaction.findById(id);
+    const transaction = await Transaction.findOne({ _id: id, shopId: session.shopId });
     if (!transaction) {
       throw new ApiError("Transaction not found.", 404);
     }
@@ -105,6 +105,17 @@ export async function PATCH(
         const cleanId = parsed.data.paybingoTransactionId.trim();
         if (cleanId.length < 2) {
           throw new ApiError("PayBingo Transaction ID is required.", 422);
+        }
+        const duplicate = await Transaction.findOne({
+          shopId: session.shopId,
+          transactionType: "paybingo",
+          paybingoTransactionId: cleanId,
+          _id: { $ne: transaction._id },
+        })
+          .select("_id")
+          .lean();
+        if (duplicate) {
+          throw new ApiError("A PayBingo transaction with this reference ID already exists.", 409);
         }
         transaction.paybingoTransactionId = cleanId;
       }
@@ -161,7 +172,7 @@ export async function DELETE(
     assertValidObjectId(id, "transaction ID");
     await dbConnect();
 
-    const transaction = await Transaction.findById(id);
+    const transaction = await Transaction.findOne({ _id: id, shopId: session.shopId });
     if (!transaction) {
       throw new ApiError("Transaction not found.", 404);
     }

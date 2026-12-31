@@ -21,7 +21,7 @@ export async function GET(
     assertValidObjectId(id, "expense ID");
     await dbConnect();
 
-    const expense = await Expense.findById(id).lean();
+    const expense = await Expense.findOne({ _id: id, shopId: session.shopId }).lean();
     if (!expense) {
       throw new ApiError("Expense not found.", 404);
     }
@@ -51,7 +51,7 @@ export async function PATCH(
     assertValidObjectId(id, "expense ID");
     await dbConnect();
 
-    const expense = await Expense.findById(id);
+    const expense = await Expense.findOne({ _id: id, shopId: session.shopId });
     if (!expense) {
       throw new ApiError("Expense not found.", 404);
     }

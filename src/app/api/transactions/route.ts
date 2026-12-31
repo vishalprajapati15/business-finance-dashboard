@@ -9,7 +9,7 @@ import {
   calculateTransactionChargePaise,
   generateTransactionId,
 } from "@/lib/validations/transaction";
-import { rupeesToPaise } from "@/lib/utils";
+import { rupeesToPaise, escapeCsvCell } from "@/lib/utils";
 import {
   getTodayRangeIST,
   getYesterdayRangeIST,
@@ -152,10 +152,8 @@ export async function GET(req: NextRequest) {
         formatDateIST(t.createdAt),
         formatTimeIST(t.createdAt),
       ]);
-      const csv = [header, ...rows]
-        .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-        .join("\n");
-
+      const csv = [header, ...rows].map((r) => r.map(escapeCsvCell).join(",")).join("\n");
+      
       return new NextResponse(csv, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
@@ -169,9 +167,9 @@ export async function GET(req: NextRequest) {
     const parsedOffset = parseInt(sp.get("offset") ?? "", 10);
     const page = Math.max(1, Number.isNaN(parsedPage) ? 1 : parsedPage);
     const limit = Math.min(100, Math.max(1, Number.isNaN(parsedLimit) ? 20 : parsedLimit));
-    const skip =!Number.isNaN(parsedOffset) && parsedOffset >= 0
-        ? parsedOffset
-        : (page - 1) * limit;
+    const skip = !Number.isNaN(parsedOffset) && parsedOffset >= 0
+      ? parsedOffset
+      : (page - 1) * limit;
 
     const [transactions, summaryAgg] = await Promise.all([
       Transaction.find(filter)
@@ -337,10 +335,16 @@ export async function POST(req: NextRequest) {
         });
 
         return NextResponse.json({ transaction }, { status: 201 });
-      } catch (err) {
-        if (isDuplicateKeyError(err) && attempt < maxAttempts - 1) {
-          lastError = err;
-          continue;
+      } catch (err: unknown) {
+        if (isDuplicateKeyError(err)) {
+          const keyPattern = (err as { keyPattern?: Record<string, unknown> }).keyPattern;
+          if (keyPattern && "paybingoTransactionId" in keyPattern) {
+            throw new ApiError("A PayBingo transaction with this reference ID already exists.", 409);
+          }
+          if (attempt < maxAttempts - 1) {
+            lastError = err;
+            continue;
+          }
         }
         throw err;
       }

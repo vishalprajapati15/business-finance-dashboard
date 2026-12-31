@@ -74,7 +74,7 @@ export function ExpenseForm({ onCreated, onCancel }: ExpenseFormProps) {
         customCategory: "",
         description: "",
         paymentMethod: "cash",
-        amount: undefined,
+        amount: "",
       });
       onCreated();
     } catch {

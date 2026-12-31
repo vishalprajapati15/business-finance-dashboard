@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { FiList, FiRepeat, FiTrendingDown } from "react-icons/fi";
 import {
   Card,
@@ -45,7 +44,6 @@ const MODE_OPTIONS: {
   ];
 
 export function UnifiedNewEntry({ role }: { role: "partner" | "worker" }) {
-  const router = useRouter();
   const [mode, setMode] = useState<CreationMode>("entry");
   const [currentUser, setCurrentUser] = useState<CurrentTransactionUser | null>(
     null
@@ -68,7 +66,6 @@ export function UnifiedNewEntry({ role }: { role: "partner" | "worker" }) {
       });
   }, [mode, currentUser]);
 
-  const basePath = role === "partner" ? "/partner" : "/worker";
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -173,7 +170,7 @@ export function UnifiedNewEntry({ role }: { role: "partner" | "worker" }) {
           <CardContent>
             <TransactionForm
               currentUser={currentUser}
-              onCreated={() => router.push(`${basePath}/transactions`)}
+              onCreated={() => {}}
             />
           </CardContent>
         </Card>
@@ -189,7 +186,7 @@ export function UnifiedNewEntry({ role }: { role: "partner" | "worker" }) {
           </CardHeader>
           <CardContent>
             <ExpenseForm
-              onCreated={() => router.push(`${basePath}/expenses`)}
+              onCreated={() => {}}
             />
           </CardContent>
         </Card>

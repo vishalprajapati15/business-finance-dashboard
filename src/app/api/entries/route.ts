@@ -6,7 +6,7 @@ import Entry from "@/models/Entry";
 import Service from "@/models/Service";
 import { createEntrySchema } from "@/lib/validations/entry";
 import { calculateShares } from "@/lib/calculations";
-import { rupeesToPaise } from "@/lib/utils";
+import { rupeesToPaise, escapeCsvCell } from "@/lib/utils";
 import {
   getTodayRangeIST,
   getYesterdayRangeIST,
@@ -130,7 +130,7 @@ export async function GET(req: NextRequest) {
           formatTimeIST(e.createdAt),
         ];
       });
-      const csv = [header, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const csv = [header, ...rows].map((r) => r.map(escapeCsvCell).join(",")).join("\n");
 
       return new NextResponse(csv, {
         headers: {

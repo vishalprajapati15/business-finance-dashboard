@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { UserRole } from "@/models/User";
+import dbConnect from "@/lib/mongodb";
+import User from "@/models/User";
 
 export const SESSION_COOKIE_NAME = "bytebahi_session";
 
@@ -91,10 +93,29 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
 export async function requirePageRole(allowedRole: UserRole): Promise<SessionPayload> {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.role !== allowedRole) {
-    redirect(`/${session.role}/dashboard`);
+
+  await dbConnect();
+  const user = await User.findById(session.userId)
+    .select("role shopId name mobile username isActive")
+    .lean();
+
+  if (!user || !user.isActive) {
+    redirect("/login");
   }
-  return session;
+
+  const liveSession: SessionPayload = {
+    userId: user._id.toString(),
+    shopId: user.shopId.toString(),
+    role: user.role,
+    name: user.name,
+    mobile: user.mobile,
+    ...(user.username ? { username: user.username } : {}),
+  };
+
+  if (liveSession.role !== allowedRole) {
+    redirect(`/${liveSession.role}/dashboard`);
+  }
+  return liveSession;
 }
 
 export const sessionCookieOptions = {

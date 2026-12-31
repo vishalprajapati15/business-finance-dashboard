@@ -85,20 +85,27 @@ export function getLast7DaysRangeIST(): { start: Date; end: Date } {
 
 const DATE_STR_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Returns true only for real calendar dates in YYYY-MM-DD format (rejects e.g. 2026-02-31). */
+export function isValidCalendarDate(dateStr: string): boolean {
+  if (!DATE_STR_RE.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
 /** Returns [start, end) UTC range for an arbitrary IST calendar-date range (inclusive of both days). */
 export function getCustomRangeIST(fromDateStr: string, toDateStr: string): { start: Date; end: Date } {
-  if (!DATE_STR_RE.test(fromDateStr) || !DATE_STR_RE.test(toDateStr)) {
-    throw new Error("Invalid date format. Expected YYYY-MM-DD.");
+  if (!isValidCalendarDate(fromDateStr) || !isValidCalendarDate(toDateStr)) {
+    throw new Error("Invalid calendar date. Expected YYYY-MM-DD.");
+  }
+  if (fromDateStr > toDateStr) {
+    throw new Error("Start date cannot be after end date.");
   }
   const [fy, fm, fd] = fromDateStr.split("-").map(Number);
   const [ty, tm, td] = toDateStr.split("-").map(Number);
 
   const startLocal = new Date(fy, fm - 1, fd, 0, 0, 0, 0);
   const endLocal = new Date(ty, tm - 1, td + 1, 0, 0, 0, 0);
-
-  if (Number.isNaN(startLocal.getTime()) || Number.isNaN(endLocal.getTime())) {
-    throw new Error("Invalid calendar date.");
-  }
 
   return {
     start: fromZonedTime(startLocal, IST_TIMEZONE),

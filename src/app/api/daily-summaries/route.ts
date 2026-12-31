@@ -3,14 +3,12 @@ import mongoose from "mongoose";
 import dbConnect from "@/lib/mongodb";
 import DailyShopSummary from "@/models/daily-shop-summary";
 import { requireSession, handleApiError, ApiError } from "@/lib/permissions";
-import { formatTimeIST, getMonthsAgoDateStrIST, getTodayDateStrIST } from "@/lib/date-utils";
-
-const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+import { formatTimeIST, getMonthsAgoDateStrIST, getTodayDateStrIST, isValidCalendarDate } from "@/lib/date-utils";
 
 function csvCell(value: string | number): string {
   let str = String(value);
 
-  if (/^[=+\-@\t\r]/.test(str)) {
+  if (/^\s*[=+\-@\t\r]/.test(str)) {
     str = `'${str}`;
   }
   if (/[",\n\r]/.test(str)) {
@@ -35,8 +33,8 @@ export async function GET(req: NextRequest) {
     const page = Math.max(1, Number.parseInt(sp.get("page") ?? "1", 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(sp.get("limit") ?? "31", 10) || 31));
 
-    if (!DATE_KEY_RE.test(dateFrom) || !DATE_KEY_RE.test(dateTo)) {
-      throw new ApiError("Invalid date format. Expected YYYY-MM-DD.", 400);
+    if (!isValidCalendarDate(dateFrom) || !isValidCalendarDate(dateTo)) {
+      throw new ApiError("Invalid date format or calendar date. Expected YYYY-MM-DD.", 400);
     }
     if (dateFrom > dateTo) {
       throw new ApiError("Start date cannot be after end date.", 400);
@@ -70,6 +68,10 @@ export async function GET(req: NextRequest) {
         "Total Transaction Charge (INR)",
         "Cash Transaction Charge (INR)",
         "UPI Transaction Charge (INR)",
+        "Entry Count",
+        "Total Transactions",
+        "Cash to UPI Count",
+        "PayBingo Count",
         "Captured At (IST)",
         "Source",
       ]
@@ -93,6 +95,10 @@ export async function GET(req: NextRequest) {
           paiseToRupeesFixed(doc.totalTransactionCharge),
           paiseToRupeesFixed(doc.totalTransactionChargeCash),
           paiseToRupeesFixed(doc.totalTransactionChargeUpi),
+          paiseToRupeesFixed(doc.entryCount ?? 0),
+          paiseToRupeesFixed(doc.totalTransactions ?? 0),
+          paiseToRupeesFixed(doc.cashToUpiCount ?? 0),
+          paiseToRupeesFixed(doc.paybingoCount ?? 0),
           formatTimeIST(doc.snapshotAt),
           doc.source,
         ]
@@ -141,6 +147,10 @@ export async function GET(req: NextRequest) {
                 totalTransactionCharge: { $sum: "$totalTransactionCharge" },
                 totalTransactionChargeCash: { $sum: "$totalTransactionChargeCash" },
                 totalTransactionChargeUpi: { $sum: "$totalTransactionChargeUpi" },
+                entryCount: { $sum: { $ifNull: ["$entryCount", 0] } },
+                totalTransactions: { $sum: { $ifNull: ["$totalTransactions", 0] } },
+                cashToUpiCount: { $sum: { $ifNull: ["$cashToUpiCount", 0] } },
+                paybingoCount: { $sum: { $ifNull: ["$paybingoCount", 0] } },
               },
             },
           ],
@@ -154,37 +164,37 @@ export async function GET(req: NextRequest) {
 
     const totals = totalsDoc
       ? {
-          totalAmount: totalsDoc.totalAmount,
-          totalCash: totalsDoc.totalCash,
-          totalUpi: totalsDoc.totalUpi,
-          netAmount: totalsDoc.netAmount,
-          netCash: totalsDoc.netCash,
-          netUpi: totalsDoc.netUpi,
-          totalExpense: totalsDoc.totalExpense,
-          cashExpense: totalsDoc.cashExpense,
-          upiExpense: totalsDoc.upiExpense,
-          totalCashToUpiAmount: totalsDoc.totalCashToUpiAmount,
-          totalPaybingoAmount: totalsDoc.totalPaybingoAmount,
-          totalTransactionCharge: totalsDoc.totalTransactionCharge,
-          totalTransactionChargeCash: totalsDoc.totalTransactionChargeCash,
-          totalTransactionChargeUpi: totalsDoc.totalTransactionChargeUpi,
-        }
+        totalAmount: totalsDoc.totalAmount,
+        totalCash: totalsDoc.totalCash,
+        totalUpi: totalsDoc.totalUpi,
+        netAmount: totalsDoc.netAmount,
+        netCash: totalsDoc.netCash,
+        netUpi: totalsDoc.netUpi,
+        totalExpense: totalsDoc.totalExpense,
+        cashExpense: totalsDoc.cashExpense,
+        upiExpense: totalsDoc.upiExpense,
+        totalCashToUpiAmount: totalsDoc.totalCashToUpiAmount,
+        totalPaybingoAmount: totalsDoc.totalPaybingoAmount,
+        totalTransactionCharge: totalsDoc.totalTransactionCharge,
+        totalTransactionChargeCash: totalsDoc.totalTransactionChargeCash,
+        totalTransactionChargeUpi: totalsDoc.totalTransactionChargeUpi,
+      }
       : {
-          totalAmount: 0,
-          totalCash: 0,
-          totalUpi: 0,
-          netAmount: 0,
-          netCash: 0,
-          netUpi: 0,
-          totalExpense: 0,
-          cashExpense: 0,
-          upiExpense: 0,
-          totalCashToUpiAmount: 0,
-          totalPaybingoAmount: 0,
-          totalTransactionCharge: 0,
-          totalTransactionChargeCash: 0,
-          totalTransactionChargeUpi: 0,
-        };
+        totalAmount: 0,
+        totalCash: 0,
+        totalUpi: 0,
+        netAmount: 0,
+        netCash: 0,
+        netUpi: 0,
+        totalExpense: 0,
+        cashExpense: 0,
+        upiExpense: 0,
+        totalCashToUpiAmount: 0,
+        totalPaybingoAmount: 0,
+        totalTransactionCharge: 0,
+        totalTransactionChargeCash: 0,
+        totalTransactionChargeUpi: 0,
+      };
 
     return NextResponse.json({
       dateFrom,
@@ -211,6 +221,10 @@ export async function GET(req: NextRequest) {
         totalTransactionCharge: doc.totalTransactionCharge,
         totalTransactionChargeCash: doc.totalTransactionChargeCash,
         totalTransactionChargeUpi: doc.totalTransactionChargeUpi,
+        entryCount: 0,
+        totalTransactions: 0,
+        cashToUpiCount: 0,
+        paybingoCount: 0,
         snapshotAt: doc.snapshotAt,
         source: doc.source,
         reports: doc.reports ?? [],

@@ -17,7 +17,6 @@ import {
   type CategoryBreakdownPoint,
 } from "@/components/charts/expense-charts";
 import { ExpenseListSection } from "@/components/expenses/expense-list-section";
-import { AddExpenseModal } from "@/components/forms/add-expense-modal";
 import { paiseToRupeesDisplay } from "@/lib/utils";
 
 interface PeriodMetrics {
@@ -157,11 +156,6 @@ export default function OwnerExpensesPage() {
             <option value="month">This Month</option>
             <option value="custom">Custom Date Range</option>
           </select>
-
-          <AddExpenseModal
-            triggerLabel="Add Expense"
-            onCreated={() => setRefreshKey((k) => k + 1)}
-          />
         </div>
       </section>
 
