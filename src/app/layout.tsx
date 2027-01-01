@@ -53,12 +53,9 @@ export default function RootLayout({
           toastOptions={{
             unstyled: false,
             classNames: {
-              toast:
-                "!bg-surface !border !border-border !text-foreground shadow-card",
-              success:
-                "!bg-success/15 !border-success/50 !text-success [&_[data-title]]:!text-foreground [&_[data-description]]:!text-foreground/80",
-              error:
-                "!bg-danger/15 !border-danger/50 !text-danger [&_[data-title]]:!text-foreground [&_[data-description]]:!text-foreground/80",
+              toast: "!bg-surface !border !border-border !text-foreground shadow-card",
+              success: "!bg-success/15 !border-success/50 !text-success [&_[data-title]]:!text-foreground [&_[data-description]]:!text-foreground/80",
+              error: "!bg-danger/15 !border-danger/50 !text-danger [&_[data-title]]:!text-foreground [&_[data-description]]:!text-foreground/80",
             },
           }}
         />

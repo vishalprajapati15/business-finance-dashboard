@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import {
   FiDownload,
   FiEye,
@@ -51,6 +52,8 @@ interface EntryListSectionProps {
   title?: string;
   subtitle?: string;
   defaultPeriod?: "today" | "yesterday" | "week" | "month" | "all";
+  todayOnly?: boolean;
+  viewAllHref?: string;
   refreshTrigger?: number;
   onDataChanged?: () => void;
   limit?: number;
@@ -61,6 +64,8 @@ export function EntryListSection({
   title = mode === "owner" ? "Entry History" : "My Entry History",
   subtitle,
   defaultPeriod = "all",
+  todayOnly = false,
+  viewAllHref,
   refreshTrigger = 0,
   onDataChanged,
   limit = 15,
@@ -113,7 +118,9 @@ export function EntryListSection({
     }
     if (mode === "owner" && userId !== "all") sp.set("userId", userId);
 
-    if (dateFrom && dateTo) {
+    if (todayOnly) {
+      sp.set("period", "today");
+    } else if (dateFrom && dateTo) {
       sp.set("dateFrom", dateFrom);
       sp.set("dateTo", dateTo);
     } else if (period !== "all") {
@@ -131,6 +138,7 @@ export function EntryListSection({
     serviceType,
     mode,
     userId,
+    todayOnly,
     dateFrom,
     dateTo,
     period,
@@ -219,6 +227,11 @@ export function EntryListSection({
               {paiseToRupeesDisplay(summary.upiAmount)}
             </span>
           </div>
+          {viewAllHref && (
+            <Button asChild size="sm">
+              <Link href={viewAllHref}>View All</Link>
+            </Button>
+          )}
           {mode === "owner" && (
             <Button variant="outline" size="sm" onClick={exportCsv}>
               <FiDownload className="h-4 w-4" />
@@ -333,46 +346,50 @@ export function EntryListSection({
             </Select>
           )}
 
-          <Select
-            value={period}
-            onValueChange={(v) => {
-              setPage(1);
-              setDateFrom("");
-              setDateTo("");
-              setPeriod(v);
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Date Period" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All time</SelectItem>
-              <SelectItem value="today">Today</SelectItem>
-              <SelectItem value="yesterday">Yesterday</SelectItem>
-              <SelectItem value="week">Last 7 Days</SelectItem>
-              <SelectItem value="month">This Month</SelectItem>
-            </SelectContent>
-          </Select>
+          {!todayOnly && (
+            <>
+              <Select
+                value={period}
+                onValueChange={(v) => {
+                  setPage(1);
+                  setDateFrom("");
+                  setDateTo("");
+                  setPeriod(v);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Date Period" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All time</SelectItem>
+                  <SelectItem value="today">Today</SelectItem>
+                  <SelectItem value="yesterday">Yesterday</SelectItem>
+                  <SelectItem value="week">Last 7 Days</SelectItem>
+                  <SelectItem value="month">This Month</SelectItem>
+                </SelectContent>
+              </Select>
 
-          <Input
-            type="date"
-            aria-label="From date"
-            value={dateFrom}
-            onChange={(e) => {
-              setPage(1);
-              setDateFrom(e.target.value);
-            }}
-          />
+              <Input
+                type="date"
+                aria-label="From date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setPage(1);
+                  setDateFrom(e.target.value);
+                }}
+              />
 
-          <Input
-            type="date"
-            aria-label="To date"
-            value={dateTo}
-            onChange={(e) => {
-              setPage(1);
-              setDateTo(e.target.value);
-            }}
-          />
+              <Input
+                type="date"
+                aria-label="To date"
+                value={dateTo}
+                onChange={(e) => {
+                  setPage(1);
+                  setDateTo(e.target.value);
+                }}
+              />
+            </>
+          )}
 
           <div className="flex items-center gap-2">
             {mode === "owner" && (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { FiPlus } from "react-icons/fi";
+import { FiPlus, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,11 +15,17 @@ import { ServiceForm } from "@/components/forms/service-form";
 import { cn } from "@/lib/utils";
 import type { ServiceRow } from "@/types";
 
+const PAGE_SIZE = 15;
+
 export default function OwnerServicesPage() {
   const [services, setServices] = useState<ServiceRow[] | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ServiceRow | undefined>(undefined);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+
+  const totalPages = Math.max(1, Math.ceil((services?.length ?? 0) / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
 
   const load = useCallback(() => {
     fetch("/api/services")
@@ -107,7 +113,7 @@ export default function OwnerServicesPage() {
         </div>
       ) : (
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {services.map((s) => {
+          {services.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((s) => {
             const isShared = s.serviceType === "shared";
             const partnerPct = isShared ? s.partnerSharePercentage ?? 0 : 0;
             const partnerAmt = Math.round((1000 * partnerPct) / 100);
@@ -239,6 +245,35 @@ export default function OwnerServicesPage() {
             );
           })}
         </section>
+      )}
+
+      {/* Pagination */}
+      {services && totalPages > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span>
+            Page {currentPage} of {totalPages} · {services.length} total services
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              <FiChevronLeft className="h-4 w-4" />
+              Prev
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              Next
+              <FiChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
       )}
 
       {/* Add / Edit Service Modal */}

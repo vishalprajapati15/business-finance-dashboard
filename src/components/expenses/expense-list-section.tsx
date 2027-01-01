@@ -10,6 +10,7 @@ import {
   FiSmartphone,
   FiRotateCcw,
 } from "react-icons/fi";
+import Link from "next/link";
 import { toast } from "sonner";
 import { downloadCsv } from "@/lib/download-csv";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,6 +52,7 @@ interface ExpenseListSectionProps {
   subtitle?: string;
   defaultPeriod?: "today" | "yesterday" | "week" | "month" | "all";
   todayOnly?: boolean;
+  viewAllHref?: string;
   refreshTrigger?: number;
   onDataChanged?: () => void;
   limit?: number;
@@ -62,6 +64,7 @@ export function ExpenseListSection({
   subtitle,
   defaultPeriod = "all",
   todayOnly = false,
+  viewAllHref,
   refreshTrigger = 0,
   onDataChanged,
   limit = 15,
@@ -196,6 +199,11 @@ export function ExpenseListSection({
               {paiseToRupeesDisplay(summary.upiAmount)}
             </span>
           </div>
+          {viewAllHref && (
+            <Button asChild size="sm">
+              <Link href={viewAllHref}>View All</Link>
+            </Button>
+          )}
           {mode === "owner" && (
             <Button variant="outline" size="sm" onClick={exportCsv}>
               <FiDownload className="h-4 w-4" />
