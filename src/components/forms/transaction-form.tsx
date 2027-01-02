@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import {
   FiLoader,
@@ -48,6 +48,7 @@ export function TransactionForm({
 }: TransactionFormProps) {
   const [activeTab, setActiveTab] = useState<TransactionType>("cash_to_upi");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false); // blocks double click / double Enter
 
   const [previewTxnId, setPreviewTxnId] = useState("");
   const [previewTime, setPreviewTime] = useState("");
@@ -156,6 +157,7 @@ export function TransactionForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submittingRef.current) return;
     const isC2u = activeTab === "cash_to_upi";
 
     const rawAmount = isC2u ? c2uAmount : pbAmount;
@@ -186,6 +188,7 @@ export function TransactionForm({
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setErrors({});
     try {
@@ -207,6 +210,7 @@ export function TransactionForm({
     } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -521,7 +525,7 @@ export function TransactionForm({
               disabled={submitting}
             >
               {submitting && <FiLoader className="h-4 w-4 animate-spin" />}
-              Save Transaction
+              {submitting ? "Saving..." : "Save Transaction"}
             </Button>
           </div>
         </form>

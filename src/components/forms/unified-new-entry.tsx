@@ -146,9 +146,6 @@ export function UnifiedNewEntry({ role }: { role: "partner" | "worker" }) {
         <Card>
           <CardHeader>
             <CardTitle>New Entry Details</CardTitle>
-            <CardDescription>
-              Pick a service, select payment method, add an optional form name, and enter the amount.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <EntryForm
@@ -163,14 +160,11 @@ export function UnifiedNewEntry({ role }: { role: "partner" | "worker" }) {
         <Card>
           <CardHeader>
             <CardTitle>New Transaction Details</CardTitle>
-            <CardDescription>
-              Charges calculate automatically and are verified on the server.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <TransactionForm
               currentUser={currentUser}
-              onCreated={() => {}}
+              onCreated={() => { }}
             />
           </CardContent>
         </Card>
@@ -180,13 +174,10 @@ export function UnifiedNewEntry({ role }: { role: "partner" | "worker" }) {
         <Card>
           <CardHeader>
             <CardTitle>New Expense Details</CardTitle>
-            <CardDescription>
-              Select category, amount, payment method, and optional note.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ExpenseForm
-              onCreated={() => {}}
+              onCreated={() => { }}
             />
           </CardContent>
         </Card>

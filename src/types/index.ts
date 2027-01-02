@@ -33,6 +33,7 @@ export interface ExpenseRow {
 
 export interface ServiceRow {
   _id: string;
+  usageScore?: number;
   shopId: string;
   serviceName: string;
   serviceType: "shared" | "non-shared";

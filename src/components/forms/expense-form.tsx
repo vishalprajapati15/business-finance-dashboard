@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -30,6 +30,7 @@ interface ExpenseFormProps {
 
 export function ExpenseForm({ onCreated, onCancel }: ExpenseFormProps) {
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false); // blocks double click / double Enter
 
   const {
     register,
@@ -56,6 +57,8 @@ export function ExpenseForm({ onCreated, onCancel }: ExpenseFormProps) {
   const selectedMethod = watch("paymentMethod");
 
   async function onSubmit(data: z.output<typeof createExpenseSchema>) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await fetch("/api/expenses", {
@@ -80,6 +83,7 @@ export function ExpenseForm({ onCreated, onCancel }: ExpenseFormProps) {
     } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -213,7 +217,7 @@ export function ExpenseForm({ onCreated, onCancel }: ExpenseFormProps) {
           disabled={submitting}
         >
           {submitting && <FiLoader className="h-4 w-4 animate-spin" />}
-          Save Expense
+          {submitting ? "Saving..." : "Save Expense"}
         </Button>
       </div>
     </form>

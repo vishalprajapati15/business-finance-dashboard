@@ -110,6 +110,9 @@ export const LOADER_MESSAGES = {
         message: "Loading performance analytics",
         subtitle: "Earnings & Breakdown",
     },
+    entryServices: {
+        message: "Loading services",
+    },
 } as const satisfies Record<string, LoaderMessageConfig>;
 
 export type LoaderMessageKey = keyof typeof LOADER_MESSAGES;

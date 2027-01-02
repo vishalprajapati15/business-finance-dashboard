@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
+import Entry from "@/models/Entry";
+import { getThisMonthRangeIST } from "@/lib/date-utils";
 import dbConnect from "@/lib/mongodb";
 import Service from "@/models/Service";
 import { serviceSchema } from "@/lib/validations/service";
@@ -19,13 +22,39 @@ export async function GET(req: NextRequest) {
     }
 
     const services = await Service.find(filter).sort({ createdAt: -1 }).lean();
-    return NextResponse.json({ services });
+
+    if (session.role === "owner") {
+      return NextResponse.json({ services });
+    }
+
+    const { start, end } = getThisMonthRangeIST();
+    const usage = await Entry.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
+      {
+        $match: {
+          shopId: new mongoose.Types.ObjectId(session.shopId),
+          createdBy: new mongoose.Types.ObjectId(session.userId),
+          createdAt: { $gte: start, $lt: end },
+        },
+      },
+      { $group: { _id: "$serviceId", count: { $sum: 1 } } },
+    ]);
+    const scores = new Map<string, number>();
+    for (const u of usage) scores.set(u._id.toString(), u.count);
+
+    const ranked = services
+      .map((s) => ({ ...s, usageScore: scores.get(String(s._id)) ?? 0 }))
+      .sort(
+        (a, b) =>
+          b.usageScore - a.usageScore ||
+          a.serviceName.localeCompare(b.serviceName, "en", { sensitivity: "base", numeric: true })
+      );
+
+    return NextResponse.json({ services: ranked });
   } catch (err) {
     return handleApiError(err);
   }
 }
 
-// POST: owner only.
 export async function POST(req: NextRequest) {
   try {
     const session = await requireSession(["owner"]);
