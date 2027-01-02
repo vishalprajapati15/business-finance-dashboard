@@ -131,13 +131,28 @@ export function ExpenseForm({ onCreated, onCancel }: ExpenseFormProps) {
 
       <div className="space-y-2">
         <Label htmlFor="expense-amount">Amount (₹)</Label>
-        <Input
-          id="expense-amount"
-          type="number"
-          step="0.01"
-          min={0.01}
-          placeholder="0.00"
-          {...register("amount")}
+        <Controller
+          control={control}
+          name="amount"
+          render={({ field }) => (
+            <Input
+              id="expense-amount"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0.00"
+              value={field.value == null ? "" : String(field.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+
+                if (value === "" || /^\d*\.?\d{0,2}$/.test(value)) {
+                  field.onChange(value);
+                }
+              }}
+              onBlur={field.onBlur}
+              ref={field.ref}
+            />
+          )}
         />
         {errors.amount && (
           <p className="text-xs text-danger">{errors.amount.message}</p>

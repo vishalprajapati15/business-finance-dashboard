@@ -232,12 +232,6 @@ export function TransactionForm({
           </span>
         </div>
         <div className="truncate">
-          <span className="text-muted-foreground">User ID: </span>
-          <span className="font-mono text-[11px] text-foreground">
-            {currentUser?.userId ?? "—"}
-          </span>
-        </div>
-        <div className="truncate">
           <span className="text-muted-foreground">Date/Time: </span>
           <span className="text-foreground">{previewTime || "Auto"}</span>
         </div>
@@ -248,10 +242,6 @@ export function TransactionForm({
           </span>
         </div>
       </div>
-
-      <p className="rounded-md bg-white/5 px-3 py-2 text-xs text-muted-foreground">
-        All transaction charges go 100% to the owner&apos;s share (Cash charge → Cash share, UPI charge → UPI share).
-      </p>
 
       <Tabs
         value={activeTab}
@@ -277,19 +267,21 @@ export function TransactionForm({
               <Label htmlFor="c2u-amount">Amount (₹)</Label>
               <Input
                 id="c2u-amount"
-                type="number"
-                step="0.01"
-                min={0.01}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 placeholder="Enter cash amount received"
                 value={c2uAmount}
-                onChange={(e) => handleC2uAmountChange(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "" || /^\d*\.?\d{0,2}$/.test(value)) {
+                    handleC2uAmountChange(value);
+                  }
+                }}
               />
               {errors.amount && (
                 <p className="text-xs text-danger">{errors.amount}</p>
               )}
-              <p className="text-[11px] text-muted-foreground">
-                Rule: Below ₹5,000 → 2% · ₹5,000 or above → 1.2%
-              </p>
             </div>
 
             <div className="space-y-2">
@@ -351,12 +343,17 @@ export function TransactionForm({
               </div>
               <Input
                 id="c2u-charge"
-                type="number"
-                step="0.01"
-                min={0}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 placeholder="0.00"
                 value={c2uCharge}
-                onChange={(e) => handleC2uChargeChange(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "" || /^\d*\.?\d{0,2}$/.test(value)) {
+                    handleC2uChargeChange(value);
+                  }
+                }}
               />
               {errors.charge && (
                 <p className="text-xs text-danger">{errors.charge}</p>
@@ -397,19 +394,21 @@ export function TransactionForm({
               <Label htmlFor="pb-amount">Withdrawal Amount (₹)</Label>
               <Input
                 id="pb-amount"
-                type="number"
-                step="0.01"
-                min={0.01}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 placeholder="Enter withdrawal amount"
                 value={pbAmount}
-                onChange={(e) => handlePbAmountChange(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "" || /^\d*\.?\d{0,2}$/.test(value)) {
+                    handlePbAmountChange(value);
+                  }
+                }}
               />
               {errors.amount && (
                 <p className="text-xs text-danger">{errors.amount}</p>
               )}
-              <p className="text-[11px] text-muted-foreground">
-                Rule: ≤ ₹1,000 → ₹10 min · &gt; ₹1,000 → round up to next ₹1,000 × 1%
-              </p>
             </div>
 
             <div className="space-y-2">
@@ -471,12 +470,17 @@ export function TransactionForm({
               </div>
               <Input
                 id="pb-charge"
-                type="number"
-                step="0.01"
-                min={0}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 placeholder="0.00"
                 value={pbCharge}
-                onChange={(e) => handlePbChargeChange(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "" || /^\d*\.?\d{0,2}$/.test(value)) {
+                    handlePbChargeChange(value);
+                  }
+                }}
               />
               {errors.charge && (
                 <p className="text-xs text-danger">{errors.charge}</p>
